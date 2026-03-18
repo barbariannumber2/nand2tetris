@@ -1,0 +1,27 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/1/Xor.hdl
+/**
+ * Exclusive-or gate:
+ * if ((a and Not(b)) or (Not(a) and b)) out = 1, else out = 0
+ */
+CHIP Xor {
+    IN a, b;
+    OUT out;
+
+    PARTS:
+    //// Replace this comment with your code.
+    /*
+    Nand(a=a, b=a, out=nota);
+    Nand(a=b, b=b, out=notb);
+    Nand(a=a, b=notb, out=anb);
+    Nand(a=nota, b=b, out=nab);
+    Nand(a=anb , b= nab, out= out);
+    */
+
+    Nand(a=a, b=b, out=nand);
+    Nand(a=a, b=nand, out=anand);
+    Nand(a=nand, b=b, out=bnand);
+    Nand(a=anand, b=bnand, out=out);
+}
