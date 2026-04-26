@@ -1,0 +1,73 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/2/ALU.hdl
+/**
+ * ALU (Arithmetic Logic Unit):
+ * Computes out = one of the following functions:
+ *                0, 1, -1,
+ *                x, y, !x, !y, -x, -y,
+ *                x + 1, y + 1, x - 1, y - 1,
+ *                x + y, x - y, y - x,
+ *                x & y, x | y
+ * on the 16-bit inputs x, y,
+ * according to the input bits zx, nx, zy, ny, f, no.
+ * In addition, computes the two output bits:
+ * if (out == 0) zr = 1, else zr = 0
+ * if (out < 0)  ng = 1, else ng = 0
+ */
+// Implementation: Manipulates the x and y inputs
+// and operates on the resulting values, as follows:
+// if (zx == 1) sets x = 0        // 16-bit constant
+// if (nx == 1) sets x = !x       // bitwise not
+// if (zy == 1) sets y = 0        // 16-bit constant
+// if (ny == 1) sets y = !y       // bitwise not
+// if (f == 1)  sets out = x + y  // integer 2's complement addition
+// if (f == 0)  sets out = x & y  // bitwise and
+// if (no == 1) sets out = !out   // bitwise not
+
+CHIP ALU {
+    IN  
+        x[16], y[16],  // 16-bit inputs        
+        zx, // zero the x input?
+        nx, // negate the x input?
+        zy, // zero the y input?
+        ny, // negate the y input?
+        f,  // compute (out = x + y) or (out = x & y)?
+        no; // negate the out output?
+    OUT 
+        out[16], // 16-bit output
+        zr,      // if (out == 0) equals 1, else 0
+        ng;      // if (out < 0)  equals 1, else 0
+
+    PARTS:
+    //// Replace this comment with your code.
+    //zx用演算
+    Mux16(a=x, b[0..15]=false, sel=zx, out=zxResult);
+
+    //nx用演算
+    Not16(in=zxResult,out=notX);
+    Mux16(a=zxResult, b=notX, sel=nx, out=nxResult);
+
+    //zy用演算
+    Mux16(a=y, b[0..15]=false, sel=zy, out=zyResult);
+
+    //ny用演算
+    Not16(in=zyResult,out=notY);
+    Mux16(a=zyResult, b=notY, sel=ny, out=nyResult);
+
+    //f用演算
+    Add16(a=nxResult, b=nyResult, out=addXY);
+    And16(a=nxResult, b=nyResult, out=andXY);
+    Mux16(a=andXY, b=addXY, sel=f, out=fResult);
+
+    //no用演算->outとng(符号用bit)出力,zr用のpinも準備
+    Not16(in=fResult, out=notFResult);
+    Mux16(a=fResult, b=notFResult, sel=no, out[0..7]=out07, out[8..15]=out815,out[15]=ng, out=out);
+    
+    //zr用演算
+    Or8Way(in=out07, out=is07nzr);//if(out[0..7]!=0)equals 1, else 0
+    Or8Way(in=out815, out=is815nzr);//if(out[8..15]!=0)equals 1, else 0
+    Or(a=is07nzr, b=is815nzr, out=nzr);//if(out[0..15]!=0)equals 1, else 0
+    Not(in=nzr, out=zr);//if(out[0..15]==0)equals 1, else 0
+}
