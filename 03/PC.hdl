@@ -1,0 +1,39 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/3/a/PC.hdl
+/**
+ * A 16-bit counter.
+ * if      reset(t): out(t+1) = 0
+ * else if load(t):  out(t+1) = in(t)
+ * else if inc(t):   out(t+1) = out(t) + 1
+ * else              out(t+1) = out(t)
+ */
+CHIP PC {
+    IN in[16], reset, load, inc;
+    OUT out[16];
+    
+    PARTS:
+    //// Replace this comment with your code.
+    //MUXはsel=0の時にaを返す。紛らわしいのでここにも書く
+    //今回はイメージがつきにくかったのでコメントいろいろ書いて整理していく
+    
+    //とりあえずifの部分を考える
+    //elseifがあるので、優先度が低いものからMux　
+    //out(t)をpreoutとしておく 命名の意味は「次に出力する値であるout(t+1)を決める時点から見た時の前回のout値」という意味
+    //※ただ、書籍では「直前で出力された値」が=「今現在保存中の値」ということでt(preout)が現在と扱われているっぽい
+    //　ここの時間の捉え方が理解には大事そう
+    Inc16(in=preout, out=iout);//out(t) + 1
+    Mux16(a=preout, b=iout, sel=inc, out=minc);//1 if inc(t): out(t+1) = out(t) + 1 else out(t+1) = out(t)
+    Mux16(a=minc, b=in, sel=load, out=mload);//2 if load(t): out(t+1) = in(t) else 1の結果
+    Mux16(a=mload, b=false, sel=reset, out=mres);//3 if reset(t): out(t+1) = 0 else 2の結果
+
+    //preoutに仮値を入れて考えてみると、ここまでで判定ロジックは実装できている
+    //だがpreoutを実際に供給する処理がまだない　ここでregisterが必要
+    //今回の出力値はmresだが、これはつまり、mresが次回処理時のpreoutとなる(保存が必要)ということ
+    //よってin=mresで、out=outとout=preout
+    //次回処理時はまたその時の出力結果をpreoutとして保存する必要があるのでregisterの保存値は常に更新される必要がある
+    //よってload=true
+    Register(in=mres, load=true,out=out, out=preout);
+    
+}
