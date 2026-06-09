@@ -1,0 +1,88 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/5/CPU.hdl
+/**
+ * The Hack Central Processing unit (CPU).
+ * Parses the binary code in the instruction input and executes it according to the
+ * Hack machine language specification. In the case of a C-instruction, computes the
+ * function specified by the instruction. If the instruction specifies to read a memory
+ * value, the inM input is expected to contain this value. If the instruction specifies
+ * to write a value to the memory, sets the outM output to this value, sets the addressM
+ * output to the target address, and asserts the writeM output (when writeM = 0, any
+ * value may appear in outM).
+ * If the reset input is 0, computes the address of the next instruction and sets the
+ * pc output to that value. If the reset input is 1, sets pc to 0.
+ * Note: The outM and writeM outputs are combinational: they are affected by the
+ * instruction's execution during the current cycle. The addressM and pc outputs are
+ * clocked: although they are affected by the instruction's execution, they commit to
+ * their new values only in the next cycle.
+ */
+CHIP CPU {
+
+    IN  inM[16],         // M value input  (M = contents of RAM[A])
+        instruction[16], // Instruction for execution
+        reset;           // Signals whether to re-start the current
+                         // program (reset==1) or continue executing
+                         // the current program (reset==0).
+
+    OUT outM[16],        // M value output
+        writeM,          // Write to M? 
+        addressM[15],    // Address in data memory (of M)
+        pc[15];          // address of next instruction
+
+    PARTS:
+	//// Replace this comment with your code.
+    ////MUXはsel=0の時にaを返す。言い換えるとif (sel) b, else a
+
+    //最上位ビットが0ならA命令 1ならC命令
+    //isc=trueかはinstruction[15]を否定せずそのまま使えばわかるのでピンは用意しない
+    Not(in=instruction[15], out=isa);
+
+    //A命令なら命令ビットがそのままAレジスタにロードされる
+    Mux16(a=aluout, b=instruction, sel=isa, out=ain);
+
+    //また、C命令であっても、dddの左端が1ならAレジスタにロードする必要がある
+    And(a=instruction[5], b=instruction[15], out=alutoa);
+    Or(a=isa, b=alutoa, out=isloada);
+    ARegister(in=ain, load=isloada, out=aout,out[0..14]=addressM);
+
+    //aビットによってALUへのinに使うデータを振り分け　a=1ならmemoryからのデータを使用
+    Mux16(a=aout, b=inM, sel=instruction[12], out=aluin);
+
+    //    zr,      // if (out == 0) equals 1, else 0
+    //    ng;      // if (out < 0)  equals 1, else 0
+    ALU(x=dout, y=aluin, zx=instruction[11], nx=instruction[10], zy=instruction[9], ny=instruction[8],
+     f=instruction[7], no=instruction[6], out=outM,out=aluout, zr=zr, ng=ng);
+
+    //Dレジスタに保存するか？C命令の時だけtrueになるべき
+    And(a=instruction[4], b=instruction[15], out=isloadd);
+    DRegister(in=aluout, load=isloadd, out=dout);
+
+    //memoryに保存するか？
+    //C命令の時だけtrueになるべき
+    And(a=instruction[3], b=instruction[15], out=writeM);
+
+    //ジャンプするかの判定が必要
+    //同じくC命令の時のみ有効
+
+    //ALUのoutが正の数かを求め、正の数かつcomp>の条件を含んでいればジャンプする
+    //zr=0&ng=0なら0でも負の数でもない=正の数
+    And(a=instruction[0], b=instruction[15], out=plusjumpflg);
+    Or(a=zr, b=ng, out=notposi);
+    Not(in=notposi, out=posi);
+    And(a=plusjumpflg, b=posi, out=isjump0);
+
+    //0かつcomp=0を含むか
+    And(a=instruction[1], b=instruction[15], out=zerojumpflg);
+    And(a=zerojumpflg, b=zr, out=isjump1);
+
+    //負の数かつcomp<を含むか
+    And(a=instruction[2], b=instruction[15], out=minusjumpflg);
+    And(a=minusjumpflg, b=ng, out=isjump2);
+    
+    //いずれかのジャンプフラグがtrueになっているか
+    Or8Way(in[0]=isjump0,in[1]=isjump1,in[2]=isjump2, in[3..7]=false, out=isjump);
+
+    PC(in=aout, load=isjump, inc=true, reset=reset, out[0..14]=pc);
+}
