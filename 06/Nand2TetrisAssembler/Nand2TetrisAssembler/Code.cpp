@@ -1,0 +1,79 @@
+﻿#include "Code.h"
+#include <unordered_map>
+
+//unordered_mapのconstexpr化はC++26から可能らしい
+const std::unordered_map<std::string, std::string> DEST_TO_BINARY_MAP
+{
+	{"", "000"},
+	{"M", "001"},
+	{"D", "010"},
+	{"DM", "011"},
+	{"A", "100"},
+	{"AM", "101"},
+	{"AD", "110"},
+	{"ADM", "111"},
+};
+
+const std::unordered_map<std::string, std::string> COMP_TO_BINARY_MAP
+{
+	// aビット+cビットの7ビットで表現する
+	// Aが使われているコマンドにはAの代わりにMが使われる版もある
+	// aビットは基本的に0だが、Aの代わりにMを使う場合は1になる
+	{"0", "0101010"},
+	{"1", "0111111"},
+	{"-1", "0111010"},
+	{"D", "0001100"},
+	{"A", "0110000"},
+	{"!D", "0001101"},
+	{"!A", "0110001"},
+	{"-D", "0001111"},
+	{"-A", "0110011"},
+	{"D+1", "0011111"},
+	{"A+1", "0110111"},
+	{"D-1", "0001110"},
+	{"A-1", "0110010"},
+	{"D+A", "0000010"},
+	{"D-A", "0010011"},
+	{"A-D", "0000111"},
+	{"D&A", "0000000"},
+	{"D|A", "0010101"},
+	// Mを使う版
+	{"M", "1110000"},
+	{"!M", "1110001"},
+	{"-M", "1110011"},
+	{"M+1", "1110111"},
+	{"M-1", "1110010"},
+	{"D+M", "1000010"},
+	{"D-M", "1010011"},
+	{"M-D", "1000111"},
+	{"D&M", "1000000"},
+	{"D|M", "1010101"}
+};
+
+const std::unordered_map<std::string, std::string> JUMP_TO_BINARY_MAP
+{
+	{"", "000"},
+	{"JGT", "001"},
+	{"JEQ", "010"},
+	{"JGE", "011"},
+	{"JLT", "100"},
+	{"JNE", "101"},
+	{"JLE", "110"},
+	{"JMP", "111"}
+};
+
+std::string Code::ConvertDestToBinary(const std::string& mnemonic)
+{
+	return DEST_TO_BINARY_MAP.at(mnemonic);
+	//return DEST_TO_BINARY_MAP[mnemonic];//[]はkeyが存在しない場合に新しい要素を追加してしまうので、constテーブルでは使えない
+}
+
+std::string Code::ConvertCompToBinary(const std::string& mnemonic)
+{
+	return COMP_TO_BINARY_MAP.at(mnemonic);
+}
+
+std::string Code::ConvertJumpToBinary(const std::string& mnemonic)
+{
+	return JUMP_TO_BINARY_MAP.at(mnemonic);
+}
