@@ -2,7 +2,7 @@
 #include <iostream>
 #include <fstream>
 #include <utility>
-#include <bitset>
+#include <charconv>
 #include "Instruction.h"
 #include "Code.h"
 
@@ -10,8 +10,16 @@
 Assembler::Assembler(const std::filesystem::path& input_file_path)
 	: output_file_path_(MakeOutputPath(input_file_path))
 	, parser_(std::make_unique<Parser>(input_file_path))
+	, symbol_table_(std::make_unique<SymbolTable>())
 {
 
+}
+
+void Assembler::Assemble()
+{
+	BuildSymbolTable();
+	ConvertInstructionsToBinary();
+	WriteToOutputFile();
 }
 
 void Assembler::DrawAnalysis()
@@ -41,6 +49,34 @@ void Assembler::DrawAnalysis()
 	parser_->ResetLineRead();
 }
 
+void Assembler::BuildSymbolTable()
+{
+	std::cout << "シンボルテーブルを構築します。" << std::endl;
+
+	//ループ用indexの初期化ではないのでforの構造が読みにくいかも
+	//whileにしてそれぞれ分離しても良いが、とりあえず全部ループ内の処理に関するものなのでforで書くとする
+	for (std::size_t rom_address = 0; parser_->HasMoreLines(); parser_->NextLineRead())
+	{
+		if (parser_->GetCurrentInstructionType() != InstructionType::L_INSTRUCTION)
+		{
+			rom_address++;
+			continue;
+		}
+
+		const std::string& symbol = parser_->GetCurrentSymbol();
+		if (symbol_table_->Contains(symbol))
+		{
+			continue;
+		}
+
+		symbol_table_->AddLabel(symbol, rom_address);
+	}
+	parser_->ResetLineRead();//バイナリ変換のために再度先頭から読み込む必要があるのでリセットしておく
+
+	std::cout << "シンボルテーブルの構築が完了しました。" << std::endl;
+	std::cout << "----------------------------------------" << std::endl;
+}
+
 void Assembler::ConvertInstructionsToBinary()
 {
 	std::cout << "命令をバイナリに変換します。" << std::endl;
@@ -48,18 +84,16 @@ void Assembler::ConvertInstructionsToBinary()
 	{
 		std::pair<InstructionType, std::vector<std::string>> line_info = parser_->GetCurrentLineInfo();
 
-		std::string binary_instruction;
 		switch (line_info.first)
 		{
 		case InstructionType::A_INSTRUCTION:
-			// A命令の処理
-			// ここでA命令をバイナリに変換
-			binary_instructions_.push_back(ConvertAInstructionToBinary(line_info.second[0]));
+		{
+			std::size_t symbol_value = ResolveAInstruction(line_info.second[0]);
+			binary_instructions_.push_back(Code::ConvertAValueToBinary(symbol_value));
 			break;
+		}
 		case InstructionType::C_INSTRUCTION:
-			// C命令の処理
-			// ここでC命令をバイナリに変換
-			binary_instructions_.push_back(ConvertCInstructionToBinary(line_info.second[0], line_info.second[1], line_info.second[2]));
+			binary_instructions_.push_back(Code::ConvertCInstructionToBinary(line_info.second[0], line_info.second[1], line_info.second[2]));
 			break;
 		case InstructionType::L_INSTRUCTION:
 			// L命令の処理
@@ -71,7 +105,9 @@ void Assembler::ConvertInstructionsToBinary()
 
 		parser_->NextLineRead();
 	}
+	parser_->ResetLineRead();
 	std::cout << "命令のバイナリ変換が完了しました。" << std::endl;
+	std::cout << "----------------------------------------" << std::endl;
 }
 
 void Assembler::WriteToOutputFile()
@@ -90,7 +126,7 @@ void Assembler::WriteToOutputFile()
 
 	//最後の行は改行は不要なので、最初の命令を書き込んだ後は改行を入れてから次の命令を書き込む
 	output_file << binary_instructions_[0];
-	for (std::size_t i=1;i<binary_instructions_.size(); i++)
+	for (std::size_t i = 1; i < binary_instructions_.size(); i++)
 	{
 		output_file << std::endl << binary_instructions_[i];
 	}
@@ -100,21 +136,45 @@ void Assembler::WriteToOutputFile()
 
 std::filesystem::path Assembler::MakeOutputPath(const std::filesystem::path& input)
 {
-    std::filesystem::path output = input;
-    output.replace_extension(OUTPUT_FILE_EXTENSION);
-    return output;
+	std::filesystem::path output = input;
+	output.replace_extension(OUTPUT_FILE_EXTENSION);
+	return output;
 }
 
-std::string Assembler::ConvertAInstructionToBinary(const std::string& symbol)
+std::size_t Assembler::ResolveAInstruction(const std::string& symbol)
 {
-	// TODO:第一段階では一旦ラベルや変数はないものとしておく
-	std::string binary_instruction = "0"; // A命令の先頭ビットは0
-	return binary_instruction + std::bitset<15>(std::stoi(symbol)).to_string();
-}
+	std::size_t value;
+	auto[ptr,ec] = std::from_chars
+	(
+		symbol.data(),
+		symbol.data() + symbol.size(),
+		value
+	);
+	if (ec == std::errc())
+	{
+		return value;
+	}
+	else
+	{
+		if (symbol_table_->Contains(symbol) == false)
+		{
+			symbol_table_->AddVariable(symbol);
+		}
+		return symbol_table_->GetAddress(symbol);
+	}
 
-std::string Assembler::ConvertCInstructionToBinary(const std::string& dest, const std::string& comp, const std::string& jump)
-{
-	std::string binary_instruction = "111"; // C命令の先頭ビットは111
-	return binary_instruction + Code::ConvertCompToBinary(comp) + Code::ConvertDestToBinary(dest) + Code::ConvertJumpToBinary(jump);
-}
 
+	/*try 
+	{
+		int value = std::stoi(symbol);
+		return value;
+	}
+	catch (const std::invalid_argument&)
+	{
+		if (symbol_table_->Contains(symbol)==false)
+		{
+			symbol_table_->AddVariable(symbol);
+		}
+		return symbol_table_->GetAddress(symbol);
+	}*/
+}

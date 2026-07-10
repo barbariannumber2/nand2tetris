@@ -14,7 +14,18 @@ void Trim(std::string& str)
     str = str.substr(first, last - first + 1);
 }
 
+void RemoveComment(std::string& str)
+{
+    const auto comment_pos = str.find("//");
+    if (comment_pos == std::string::npos)
+    {
+		return;
+    }
+    str.erase(comment_pos);
+}
+
 bool IsNotFound(const std::size_t& check)
 {
 	return check == std::string::npos;
 }
+

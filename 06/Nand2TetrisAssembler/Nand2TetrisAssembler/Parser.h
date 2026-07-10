@@ -14,7 +14,7 @@ public:
 	~Parser() {};
 
 	bool HasMoreLines() const;
-	void NextLineRead() { ++index_; }
+	void NextLineRead() { index_++; }
 	void ResetLineRead() { index_ = 0; }
 
 	/// <summary>

@@ -1,5 +1,7 @@
 ﻿#include "Code.h"
 #include <unordered_map>
+#include <bitset>
+#include <stdexcept>
 
 //unordered_mapのconstexpr化はC++26から可能らしい
 const std::unordered_map<std::string, std::string> DEST_TO_BINARY_MAP
@@ -61,6 +63,25 @@ const std::unordered_map<std::string, std::string> JUMP_TO_BINARY_MAP
 	{"JLE", "110"},
 	{"JMP", "111"}
 };
+
+std::string Code::ConvertAValueToBinary(const std::size_t symbol_value)
+{
+	std::string binary_instruction = "0"; // A命令の先頭ビットは0
+	if (IsValidAInstructionValue(symbol_value))
+	{
+		return binary_instruction + std::bitset<15>(symbol_value).to_string();
+	}
+	else
+	{
+		throw std::out_of_range("A命令の値が0~32767の範囲外です。");
+	}
+}
+
+std::string Code::ConvertCInstructionToBinary(const std::string& dest, const std::string& comp, const std::string& jump)
+{
+	std::string binary_instruction = "111"; // C命令の先頭ビットは111
+	return binary_instruction + Code::ConvertCompToBinary(comp) + Code::ConvertDestToBinary(dest) + Code::ConvertJumpToBinary(jump);
+}
 
 std::string Code::ConvertDestToBinary(const std::string& mnemonic)
 {

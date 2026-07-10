@@ -31,8 +31,7 @@ int main(int argc, char* argv[])
 		assembler.DrawAnalysis();
 
 		//読み込み内容に対しての実際のアセンブリ生成処理はここから
-		assembler.ConvertInstructionsToBinary();
-		assembler.WriteToOutputFile();
+		assembler.Assemble();
 	}
 	catch (const std::exception& e)
 	{

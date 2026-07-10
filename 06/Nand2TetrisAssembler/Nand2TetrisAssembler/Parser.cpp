@@ -22,15 +22,13 @@ Parser::Parser(const std::filesystem::path& file_path)
 	std::string line;
 	while (std::getline(file,line) )
 	{
+		RemoveComment(line);
 		Trim(line);
 		if (line.empty())
 		{
 			continue;
 		}
-		if (line.find("//") != std::string::npos)
-		{
-			continue;
-		}
+		
 		
 		std::cout << line << std::endl;
 		FileContent content;
@@ -60,7 +58,8 @@ std::pair<InstructionType, std::vector<std::string>> Parser::GetCurrentLineInfo(
 	{
 		throw std::out_of_range("indexが正しく設定されていない状態でGetCurrentLineInfo()が呼び出されました。");
 	}
-
+	//構造を変えないなら、多分parser呼び出し側でtypeチェックして各データ取得処理を呼び出す方が良いとは思う
+	//(後続のバイナリ変換処理のためにtypeの判別が必要なため、これで取得処理をまとめても呼び出し側のswhich分岐は減らせない)
 	switch (GetCurrentInstructionType())
 	{
 	case InstructionType::A_INSTRUCTION:
