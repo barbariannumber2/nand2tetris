@@ -14,6 +14,12 @@ const std::unordered_map<std::string, std::string> DEST_TO_BINARY_MAP
 	{"AM", "101"},
 	{"AD", "110"},
 	{"ADM", "111"},
+
+	//本には載っていないが、Pongのアセンブリコードに出てくるので追加 単純な組み合わせなので多分これで良いはず...
+	{"MD", "011"},
+	{"MA", "101"},
+	{"DA", "110"},
+	{"MAD", "111"},
 };
 
 const std::unordered_map<std::string, std::string> COMP_TO_BINARY_MAP
