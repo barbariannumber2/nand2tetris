@@ -8,14 +8,15 @@ namespace
 	const std::string TEMPORARY_MEMORY_2 = "R14";
 	const std::string TEMPORARY_MEMORY_3 = "R15";
 
-	const std::string EQ_TRUE_LABEL = "EQ_TRUE";
-	const std::string EQ_END_LABEL = "EQ_END";
+	//リファクタのため構造体をvalueとするマップとしてメンバに移動
+	//const std::string EQ_TRUE_LABEL = "EQ_TRUE";
+	//const std::string EQ_END_LABEL = "EQ_END";
 
-	const std::string GT_TRUE_LABEL = "GT_TRUE";
-	const std::string GT_END_LABEL = "GT_END";
+	//const std::string GT_TRUE_LABEL = "GT_TRUE";
+	//const std::string GT_END_LABEL = "GT_END";
 
-	const std::string LT_TRUE_LABEL = "LT_TRUE";
-	const std::string LT_END_LABEL = "LT_END";
+	//const std::string LT_TRUE_LABEL = "LT_TRUE";
+	//const std::string LT_END_LABEL = "LT_END";
 }
 
 CodeWriter::CodeWriter(const std::filesystem::path& input_file_path)
@@ -49,78 +50,81 @@ void CodeWriter::WriteArithmetic(const std::string & command)
 	}
 	else if (command == "eq")
 	{
-		const std::string true_label = EQ_TRUE_LABEL + std::to_string(eq_counter_);
-		WritePrepareBinaryOperands();
-		output_stream_ << "D=D-M" << std::endl;
+		//WritePrepareBinaryOperands();
+		//output_stream_ << "D=D-M" << std::endl;
 
-		WriteAInstruction(true_label);
-		output_stream_ << "D;JEQ" << std::endl;
+		//const std::string true_label = EQ_TRUE_LABEL + std::to_string(eq_counter_);
+		//WriteAInstruction(true_label);
+		//output_stream_ << "D;JEQ" << std::endl;
 
-		//false用処理
-		output_stream_ << "D=0" << std::endl;
-		WritePushD();
-		const std::string end_label=EQ_END_LABEL + std::to_string(eq_counter_);
-		WriteAInstruction(end_label);
-		output_stream_ << "0;JMP" << std::endl;
+		////false用処理
+		//output_stream_ << "D=0" << std::endl;
+		//WritePushD();
+		//const std::string end_label=EQ_END_LABEL + std::to_string(eq_counter_);
+		//WriteAInstruction(end_label);
+		//output_stream_ << "0;JMP" << std::endl;
 
-		//jmpしてきたtrue用処理
-		WriteLabel(true_label);
-		output_stream_ << "D=-1" << std::endl;
-		WritePushD();
+		////jmpしてきたtrue用処理
+		//WriteLabel(true_label);
+		//output_stream_ << "D=-1" << std::endl;
+		//WritePushD();
 
-		WriteLabel(end_label);
+		//WriteLabel(end_label);
 
-		eq_counter_++;
+		//eq_counter_++;
+		WriteBranch(CompareType::EQ);
 	}
 	else if (command == "gt")
 	{
-		const std::string true_label = GT_TRUE_LABEL + std::to_string(gt_counter_);
-		WritePrepareBinaryOperands();
-		output_stream_ << "D=D-M" << std::endl;
+		//WritePrepareBinaryOperands();
+		//output_stream_ << "D=D-M" << std::endl;
 
-		WriteAInstruction(true_label);
-		output_stream_ << "D;JGT" << std::endl;
+		//const std::string true_label = GT_TRUE_LABEL + std::to_string(gt_counter_);
+		//WriteAInstruction(true_label);
+		//output_stream_ << "D;JGT" << std::endl;
 
-		//false用処理
-		output_stream_ << "D=0" << std::endl;
-		WritePushD();
-		const std::string end_label = GT_END_LABEL + std::to_string(gt_counter_);
-		WriteAInstruction(end_label);
-		output_stream_ << "0;JMP" << std::endl;
+		////false用処理
+		//output_stream_ << "D=0" << std::endl;
+		//WritePushD();
+		//const std::string end_label = GT_END_LABEL + std::to_string(gt_counter_);
+		//WriteAInstruction(end_label);
+		//output_stream_ << "0;JMP" << std::endl;
 
-		//jmpしてきたtrue用処理
-		WriteLabel(true_label);
-		output_stream_ << "D=-1" << std::endl;
-		WritePushD();
+		////jmpしてきたtrue用処理
+		//WriteLabel(true_label);
+		//output_stream_ << "D=-1" << std::endl;
+		//WritePushD();
 
-		WriteLabel(end_label);
+		//WriteLabel(end_label);
 
-		gt_counter_++;
+		//gt_counter_++;
+		WriteBranch(CompareType::GT);
 	}
 	else if (command == "lt")
 	{
-		const std::string true_label = LT_TRUE_LABEL + std::to_string(lt_counter_);
-		WritePrepareBinaryOperands();
-		output_stream_ << "D=D-M" << std::endl;
+		//WritePrepareBinaryOperands();
+		//output_stream_ << "D=D-M" << std::endl;
 
-		WriteAInstruction(true_label);
-		output_stream_ << "D;JLT" << std::endl;
+		//const std::string true_label = LT_TRUE_LABEL + std::to_string(lt_counter_);
+		//WriteAInstruction(true_label);
+		//output_stream_ << "D;JLT" << std::endl;
 
-		//false用処理
-		output_stream_ << "D=0" << std::endl;
-		WritePushD();
-		const std::string end_label = LT_END_LABEL + std::to_string(lt_counter_);
-		WriteAInstruction(end_label);
-		output_stream_ << "0;JMP" << std::endl;
+		////false用処理
+		//output_stream_ << "D=0" << std::endl;
+		//WritePushD();
+		//const std::string end_label = LT_END_LABEL + std::to_string(lt_counter_);
+		//WriteAInstruction(end_label);
+		//output_stream_ << "0;JMP" << std::endl;
 
-		//jmpしてきたtrue用処理
-		WriteLabel(true_label);
-		output_stream_ << "D=-1" << std::endl;
-		WritePushD();
+		////jmpしてきたtrue用処理
+		//WriteLabel(true_label);
+		//output_stream_ << "D=-1" << std::endl;
+		//WritePushD();
 
-		WriteLabel(end_label);
+		//WriteLabel(end_label);
 
-		lt_counter_++;
+		//lt_counter_++;
+		WriteBranch(CompareType::LT);
 	}
 	else if (command == "and")
 	{
@@ -186,6 +190,51 @@ void CodeWriter::WritePrepareBinaryOperands()
 
 	WritePopToD();
 	WriteAInstruction(TEMPORARY_MEMORY_1);
+}
+
+	/// <summary>
+	/// eqやgtのような分岐処理の作成
+	/// 種類に応じて使用するラベル用文字列やカウンタを変更する
+	/// 呼ぶたびに次回用のカウンタの加算まで行っていくので少し注意
+	/// </summary>
+	/// <param name="type">eq,gt,ltなどの比較の種類</param>
+void CodeWriter::WriteBranch(CompareType type)
+{
+	WritePrepareBinaryOperands();
+	output_stream_ << "D=D-M" << std::endl;
+
+	const std::string true_label = BRANCH_LABELS.at(type).true_label + std::to_string(branch_counters_.at(type));
+	WriteAInstruction(true_label);
+	switch (type)
+	{
+	case CompareType::EQ:
+		output_stream_ << "D;JEQ" << std::endl;
+		break;
+	case CompareType::GT:
+		output_stream_ << "D;JGT" << std::endl;
+		break;
+	case CompareType::LT:
+		output_stream_ << "D;JLT" << std::endl;
+		break;
+	default:
+		break;
+	}
+
+	//false用処理
+	output_stream_ << "D=0" << std::endl;
+	WritePushD();
+	const std::string end_label = BRANCH_LABELS.at(type).end_label + std::to_string(branch_counters_.at(type));
+	WriteAInstruction(end_label);
+	output_stream_ << "0;JMP" << std::endl;
+
+	//jmpしてきたtrue用処理
+	WriteLabel(true_label);
+	output_stream_ << "D=-1" << std::endl;
+	WritePushD();
+
+	WriteLabel(end_label);
+
+	branch_counters_.at(type)++;
 }
 
 
