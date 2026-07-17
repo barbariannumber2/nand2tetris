@@ -3,6 +3,11 @@
 namespace
 {
 	const std::string SP_SYMBOL = "SP";
+	const std::string LOCAL_SYMBOL = "LCL";
+	const std::string ARGUMENT_SYMBOL = "ARG";
+	const std::string THIS_SYMBOL = "THIS";
+	const std::string THAT_SYMBOL = "THAT";
+
 	//書き間違いでoutofrangeになる可能性を消したい　ループして一次記憶３つをフル活用したいときが出たら変更を考える
 	const std::string TEMPORARY_MEMORY_1 = "R13";
 	const std::string TEMPORARY_MEMORY_2 = "R14";
@@ -50,80 +55,14 @@ void CodeWriter::WriteArithmetic(const std::string & command)
 	}
 	else if (command == "eq")
 	{
-		//WritePrepareBinaryOperands();
-		//output_stream_ << "D=D-M" << std::endl;
-
-		//const std::string true_label = EQ_TRUE_LABEL + std::to_string(eq_counter_);
-		//WriteAInstruction(true_label);
-		//output_stream_ << "D;JEQ" << std::endl;
-
-		////false用処理
-		//output_stream_ << "D=0" << std::endl;
-		//WritePushD();
-		//const std::string end_label=EQ_END_LABEL + std::to_string(eq_counter_);
-		//WriteAInstruction(end_label);
-		//output_stream_ << "0;JMP" << std::endl;
-
-		////jmpしてきたtrue用処理
-		//WriteLabel(true_label);
-		//output_stream_ << "D=-1" << std::endl;
-		//WritePushD();
-
-		//WriteLabel(end_label);
-
-		//eq_counter_++;
 		WriteBranch(CompareType::EQ);
 	}
 	else if (command == "gt")
 	{
-		//WritePrepareBinaryOperands();
-		//output_stream_ << "D=D-M" << std::endl;
-
-		//const std::string true_label = GT_TRUE_LABEL + std::to_string(gt_counter_);
-		//WriteAInstruction(true_label);
-		//output_stream_ << "D;JGT" << std::endl;
-
-		////false用処理
-		//output_stream_ << "D=0" << std::endl;
-		//WritePushD();
-		//const std::string end_label = GT_END_LABEL + std::to_string(gt_counter_);
-		//WriteAInstruction(end_label);
-		//output_stream_ << "0;JMP" << std::endl;
-
-		////jmpしてきたtrue用処理
-		//WriteLabel(true_label);
-		//output_stream_ << "D=-1" << std::endl;
-		//WritePushD();
-
-		//WriteLabel(end_label);
-
-		//gt_counter_++;
 		WriteBranch(CompareType::GT);
 	}
 	else if (command == "lt")
 	{
-		//WritePrepareBinaryOperands();
-		//output_stream_ << "D=D-M" << std::endl;
-
-		//const std::string true_label = LT_TRUE_LABEL + std::to_string(lt_counter_);
-		//WriteAInstruction(true_label);
-		//output_stream_ << "D;JLT" << std::endl;
-
-		////false用処理
-		//output_stream_ << "D=0" << std::endl;
-		//WritePushD();
-		//const std::string end_label = LT_END_LABEL + std::to_string(lt_counter_);
-		//WriteAInstruction(end_label);
-		//output_stream_ << "0;JMP" << std::endl;
-
-		////jmpしてきたtrue用処理
-		//WriteLabel(true_label);
-		//output_stream_ << "D=-1" << std::endl;
-		//WritePushD();
-
-		//WriteLabel(end_label);
-
-		//lt_counter_++;
 		WriteBranch(CompareType::LT);
 	}
 	else if (command == "and")
@@ -152,16 +91,154 @@ void CodeWriter::WriteArithmetic(const std::string & command)
 
 void CodeWriter::WritePush(const std::string& segment, std::size_t index)
 {
-	if (segment == "constant")
+	//pushするデータをDレジスタに準備
+	if (segment == "local")
 	{
 		WriteAInstruction(std::to_string(index));
 		output_stream_ << "D=A" << std::endl;
+		WriteLoadAFromMemoryAtSymbol(LOCAL_SYMBOL);
+		output_stream_ << "A=D+A" << std::endl;
+		WriteMemoryToData();
+	}
+	else if (segment == "argument")
+	{
+		WriteAInstruction(std::to_string(index));
+		output_stream_ << "D=A" << std::endl;
+		WriteLoadAFromMemoryAtSymbol(ARGUMENT_SYMBOL);
+		output_stream_ << "A=D+A" << std::endl;
+		WriteMemoryToData();
+	}
+	else if (segment == "this")
+	{
+		WriteAInstruction(std::to_string(index));
+		output_stream_ << "D=A" << std::endl;
+		WriteLoadAFromMemoryAtSymbol(THIS_SYMBOL);
+		output_stream_ << "A=D+A" << std::endl;
+		WriteMemoryToData();
+	}
+	else if (segment == "that")
+	{
+		WriteAInstruction(std::to_string(index));
+		output_stream_ << "D=A" << std::endl;
+		WriteLoadAFromMemoryAtSymbol(THAT_SYMBOL);
+		output_stream_ << "A=D+A" << std::endl;
+		WriteMemoryToData();
+	}
+	else if (segment == "pointer")
+	{
+
+	}
+	else if (segment == "temp")
+	{
+		WriteAInstruction(std::to_string(index));
+		output_stream_ << "D=A" << std::endl;
+		WriteAInstruction("5");
+		output_stream_ << "A=D+A" << std::endl;
+		WriteMemoryToData();
+	}
+	else if (segment == "constant")
+	{
+		WriteAInstruction(std::to_string(index));
+		output_stream_ << "D=A" << std::endl;
+	}
+	else if (segment == "static")
+	{
+
 	}
 	WritePushD();
 }
 
 void CodeWriter::WritePop(const std::string& segment, std::size_t index)
-{}
+{
+	if (segment == "local")
+	{
+		//保存先アドレス計算・一時保存
+		WriteAInstruction(std::to_string(index));
+		output_stream_ << "D=A" << std::endl;
+		WriteLoadAFromMemoryAtSymbol(LOCAL_SYMBOL);
+		output_stream_ << "D=D+A" << std::endl;
+		WriteAInstruction(TEMPORARY_MEMORY_1);
+		WriteDataToMemory();
+
+		//popしたデータを保存先に
+		WritePopToD();
+		WriteLoadAFromMemoryAtSymbol(TEMPORARY_MEMORY_1);
+		WriteDataToMemory();
+	}
+	else if (segment == "argument")
+	{
+		//保存先アドレス計算・一時保存
+		WriteAInstruction(std::to_string(index));
+		output_stream_ << "D=A" << std::endl;
+		WriteLoadAFromMemoryAtSymbol(ARGUMENT_SYMBOL);
+		output_stream_ << "D=D+A" << std::endl;
+		WriteAInstruction(TEMPORARY_MEMORY_1);
+		WriteDataToMemory();
+
+		//popしたデータを保存先に
+		WritePopToD();
+		WriteLoadAFromMemoryAtSymbol(TEMPORARY_MEMORY_1);
+		WriteDataToMemory();
+	}
+	else if (segment == "this")
+	{
+		//保存先アドレス計算・一時保存
+		WriteAInstruction(std::to_string(index));
+		output_stream_ << "D=A" << std::endl;
+		WriteLoadAFromMemoryAtSymbol(THIS_SYMBOL);
+		output_stream_ << "D=D+A" << std::endl;
+		WriteAInstruction(TEMPORARY_MEMORY_1);
+		WriteDataToMemory();
+
+		//popしたデータを保存先に
+		WritePopToD();
+		WriteLoadAFromMemoryAtSymbol(TEMPORARY_MEMORY_1);
+		WriteDataToMemory();
+	}
+	else if (segment == "that")
+	{
+		//保存先アドレス計算・一時保存
+		WriteAInstruction(std::to_string(index));
+		output_stream_ << "D=A" << std::endl;
+		WriteLoadAFromMemoryAtSymbol(THAT_SYMBOL);
+		output_stream_ << "D=D+A" << std::endl;
+		WriteAInstruction(TEMPORARY_MEMORY_1);
+		WriteDataToMemory();
+
+		//popしたデータを保存先に
+		WritePopToD();
+		WriteLoadAFromMemoryAtSymbol(TEMPORARY_MEMORY_1);
+		WriteDataToMemory();
+	}
+	else if (segment == "pointer")
+	{
+
+	}
+	else if (segment == "temp")
+	{
+		//保存先アドレス計算・一時保存
+		WriteAInstruction(std::to_string(index));
+		output_stream_ << "D=A" << std::endl;
+		WriteAInstruction("5");
+		output_stream_ << "D=D+A" << std::endl;
+		WriteAInstruction(TEMPORARY_MEMORY_1);
+		WriteDataToMemory();
+
+		//popしたデータを保存先に
+		WritePopToD();
+		WriteLoadAFromMemoryAtSymbol(TEMPORARY_MEMORY_1);
+		WriteDataToMemory();
+	}
+	else if (segment == "constant")
+	{
+		WriteAInstruction(std::to_string(index));
+		output_stream_ << "D=A" << std::endl;
+	}
+	else if (segment == "static")
+	{
+
+	}
+}
 
 void CodeWriter::WriteEndLoop()
 {	
