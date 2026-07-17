@@ -8,24 +8,17 @@ namespace
 	const std::string THIS_SYMBOL = "THIS";
 	const std::string THAT_SYMBOL = "THAT";
 
+	const std::string END_LOOP_SYMBOL = "END";
+
 	//書き間違いでoutofrangeになる可能性を消したい　ループして一次記憶３つをフル活用したいときが出たら変更を考える
 	const std::string TEMPORARY_MEMORY_1 = "R13";
 	const std::string TEMPORARY_MEMORY_2 = "R14";
 	const std::string TEMPORARY_MEMORY_3 = "R15";
-
-	//リファクタのため構造体をvalueとするマップとしてメンバに移動
-	//const std::string EQ_TRUE_LABEL = "EQ_TRUE";
-	//const std::string EQ_END_LABEL = "EQ_END";
-
-	//const std::string GT_TRUE_LABEL = "GT_TRUE";
-	//const std::string GT_END_LABEL = "GT_END";
-
-	//const std::string LT_TRUE_LABEL = "LT_TRUE";
-	//const std::string LT_END_LABEL = "LT_END";
 }
 
 CodeWriter::CodeWriter(const std::filesystem::path& input_file_path)
 	:output_stream_(input_file_path)
+	, static_symbol_base_(input_file_path.stem().string())
 {}
 
 CodeWriter::~CodeWriter()
@@ -33,6 +26,9 @@ CodeWriter::~CodeWriter()
 	output_stream_.close();
 }
 
+// 仕様内算術論理コマンドの文字列を一か所にまとめて、Parserのコマンドタイプ判定処理と整合性を取りたいと感じている
+// が、書籍の構造サンプルからあまり崩すのも良くないと思うので、気をつけつつ直書き
+// セグメントの詳細まではparserが把握しなくてよいpush,popのように、算術論理コマンドも○○ add,○○  subとかになっていたなら楽だったのだが...
 void CodeWriter::WriteArithmetic(const std::string & command)
 {
 	if (command == "add")
@@ -89,72 +85,88 @@ void CodeWriter::WriteArithmetic(const std::string & command)
 	}
 }
 
+//コマンドの各種セグメント指定用文字列は定数化するべき
+//サボってる 定数用意したらpopと一緒に修正
+//文字列そのまま比較してるからswitchじゃなく長いif/else ifになってるのが個人的にはちょっと気に食わない
 void CodeWriter::WritePush(const std::string& segment, std::size_t index)
 {
 	//pushするデータをDレジスタに準備
+
+	//local / argument / this / thatは参照するベースアドレスの格納先が違うだけでやっていることは同じなので共通化した方が良いと思うが、良い関数名が思い浮かばない
+	//WritePushFromPointer(base_symbol, index)とかは一応の案
 	if (segment == "local")
 	{
-		WriteAInstruction(std::to_string(index));
-		output_stream_ << "D=A" << std::endl;
+		WriteLoadConstantToD(index);
 		WriteLoadAFromMemoryAtSymbol(LOCAL_SYMBOL);
 		output_stream_ << "A=D+A" << std::endl;
 		WriteMemoryToData();
 	}
 	else if (segment == "argument")
 	{
-		WriteAInstruction(std::to_string(index));
-		output_stream_ << "D=A" << std::endl;
+		WriteLoadConstantToD(index);
 		WriteLoadAFromMemoryAtSymbol(ARGUMENT_SYMBOL);
 		output_stream_ << "A=D+A" << std::endl;
 		WriteMemoryToData();
 	}
 	else if (segment == "this")
 	{
-		WriteAInstruction(std::to_string(index));
-		output_stream_ << "D=A" << std::endl;
+		WriteLoadConstantToD(index);
 		WriteLoadAFromMemoryAtSymbol(THIS_SYMBOL);
 		output_stream_ << "A=D+A" << std::endl;
 		WriteMemoryToData();
 	}
 	else if (segment == "that")
 	{
-		WriteAInstruction(std::to_string(index));
-		output_stream_ << "D=A" << std::endl;
+		WriteLoadConstantToD(index);
 		WriteLoadAFromMemoryAtSymbol(THAT_SYMBOL);
 		output_stream_ << "A=D+A" << std::endl;
 		WriteMemoryToData();
 	}
 	else if (segment == "pointer")
 	{
-
+		if (index == 0)
+		{
+			WriteAInstruction(THIS_SYMBOL);
+			WriteMemoryToData();
+		}
+		else if (index == 1)
+		{
+			WriteAInstruction(THAT_SYMBOL);
+			WriteMemoryToData();
+		}
+		else
+		{
+			throw std::runtime_error("pointerセグメントのindexに不正な値が使用されました");
+		}
 	}
 	else if (segment == "temp")
 	{
-		WriteAInstruction(std::to_string(index));
-		output_stream_ << "D=A" << std::endl;
-		WriteAInstruction("5");
+		WriteLoadConstantToD(index);
+		WriteAInstruction("5");//固定でRAM[5]がセグメント開始位置という仕様
 		output_stream_ << "A=D+A" << std::endl;
 		WriteMemoryToData();
 	}
 	else if (segment == "constant")
 	{
-		WriteAInstruction(std::to_string(index));
-		output_stream_ << "D=A" << std::endl;
+		WriteLoadConstantToD(index);
 	}
 	else if (segment == "static")
 	{
-
+		const std::string static_symbol = static_symbol_base_ + std::to_string(index);
+		WriteAInstruction(static_symbol);
+		WriteMemoryToData();
 	}
 	WritePushD();
 }
 
 void CodeWriter::WritePop(const std::string& segment, std::size_t index)
 {
+	//Push同様、local / argument / this / thatは参照するベースアドレスの格納先が違うだけでやっていることは同じなので共通化した方が良いと思うが、良い関数名が思い浮かばない
+	//WritePopToBasePointer(base_symbol, index)とかは一応の案
 	if (segment == "local")
 	{
 		//保存先アドレス計算・一時保存
-		WriteAInstruction(std::to_string(index));
-		output_stream_ << "D=A" << std::endl;
+		WriteLoadConstantToD(index);
 		WriteLoadAFromMemoryAtSymbol(LOCAL_SYMBOL);
 		output_stream_ << "D=D+A" << std::endl;
 		WriteAInstruction(TEMPORARY_MEMORY_1);
@@ -168,8 +180,7 @@ void CodeWriter::WritePop(const std::string& segment, std::size_t index)
 	else if (segment == "argument")
 	{
 		//保存先アドレス計算・一時保存
-		WriteAInstruction(std::to_string(index));
-		output_stream_ << "D=A" << std::endl;
+		WriteLoadConstantToD(index);
 		WriteLoadAFromMemoryAtSymbol(ARGUMENT_SYMBOL);
 		output_stream_ << "D=D+A" << std::endl;
 		WriteAInstruction(TEMPORARY_MEMORY_1);
@@ -183,8 +194,7 @@ void CodeWriter::WritePop(const std::string& segment, std::size_t index)
 	else if (segment == "this")
 	{
 		//保存先アドレス計算・一時保存
-		WriteAInstruction(std::to_string(index));
-		output_stream_ << "D=A" << std::endl;
+		WriteLoadConstantToD(index);
 		WriteLoadAFromMemoryAtSymbol(THIS_SYMBOL);
 		output_stream_ << "D=D+A" << std::endl;
 		WriteAInstruction(TEMPORARY_MEMORY_1);
@@ -198,8 +208,7 @@ void CodeWriter::WritePop(const std::string& segment, std::size_t index)
 	else if (segment == "that")
 	{
 		//保存先アドレス計算・一時保存
-		WriteAInstruction(std::to_string(index));
-		output_stream_ << "D=A" << std::endl;
+		WriteLoadConstantToD(index);
 		WriteLoadAFromMemoryAtSymbol(THAT_SYMBOL);
 		output_stream_ << "D=D+A" << std::endl;
 		WriteAInstruction(TEMPORARY_MEMORY_1);
@@ -212,13 +221,27 @@ void CodeWriter::WritePop(const std::string& segment, std::size_t index)
 	}
 	else if (segment == "pointer")
 	{
-
+		if (index == 0)
+		{
+			WritePopToD();
+			WriteAInstruction(THIS_SYMBOL);
+			WriteDataToMemory();
+		}
+		else if (index == 1)
+		{
+			WritePopToD();
+			WriteAInstruction(THAT_SYMBOL);
+			WriteDataToMemory();
+		}
+		else
+		{
+			throw std::runtime_error("pointerセグメントのindexに不正な値が使用されました");
+		}
 	}
 	else if (segment == "temp")
 	{
 		//保存先アドレス計算・一時保存
-		WriteAInstruction(std::to_string(index));
-		output_stream_ << "D=A" << std::endl;
+		WriteLoadConstantToD(index);
 		WriteAInstruction("5");
 		output_stream_ << "D=D+A" << std::endl;
 		WriteAInstruction(TEMPORARY_MEMORY_1);
@@ -231,19 +254,22 @@ void CodeWriter::WritePop(const std::string& segment, std::size_t index)
 	}
 	else if (segment == "constant")
 	{
-		WriteAInstruction(std::to_string(index));
-		output_stream_ << "D=A" << std::endl;
+		//仕様上constantのpopは無い
+		throw std::runtime_error("popコマンドに、非対応のセグメントであるconstantが指定されました");
 	}
 	else if (segment == "static")
 	{
-
+		WritePopToD();
+		const std::string static_symbol = static_symbol_base_ + std::to_string(index);
+		WriteAInstruction(static_symbol);
+		WriteDataToMemory();
 	}
 }
 
 void CodeWriter::WriteEndLoop()
 {	
-	WriteLabel("END");
-	WriteAInstruction("END");
+	WriteLabel(END_LOOP_SYMBOL);
+	WriteAInstruction(END_LOOP_SYMBOL);
 	output_stream_ << "0;JMP" << std::endl;
 }
 
@@ -253,12 +279,12 @@ void CodeWriter::close()
 }
 
 /// <summary>
-	/// 二項演算の準備をするアセンブリを書き込む
-	/// これを実行後の状態は 
-	/// D = x, 
-	/// A = TEMPORARY_MEMORY_1(R13), 
-	/// M = y
-	/// </summary>
+/// 二項演算の準備をするアセンブリを書き込む
+/// これを実行後の状態は 
+/// D = x, 
+/// A = TEMPORARY_MEMORY_1(R13), 
+/// M = y
+/// </summary>
 void CodeWriter::WritePrepareBinaryOperands()
 {
 	WritePopToD();
@@ -314,8 +340,6 @@ void CodeWriter::WriteBranch(CompareType type)
 	branch_counters_.at(type)++;
 }
 
-
-
 void CodeWriter::WritePushD()
 {
 	//@SP
@@ -344,15 +368,21 @@ void CodeWriter::WritePopToD()
 	WriteMemoryToData();
 }
 
-void CodeWriter::WriteAInstruction(const std::string & symbol)
-{
-	output_stream_ << "@"+symbol << std::endl;
-}
-
 void CodeWriter::WriteLoadAFromMemoryAtSymbol(const std::string& symbol)
 {
 	WriteAInstruction(symbol);
 	output_stream_ << "A=M" << std::endl;
+}
+
+void CodeWriter::WriteLoadConstantToD(std::size_t index)
+{
+	WriteAInstruction(std::to_string(index));
+	output_stream_ << "D=A" << std::endl;
+}
+
+void CodeWriter::WriteAInstruction(const std::string & symbol)
+{
+	output_stream_ << "@"+symbol << std::endl;
 }
 
 void CodeWriter::WriteDataToMemory()

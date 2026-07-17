@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="N2T_VMTranslator/N2T_VMTranslator.vcxproj" />
+  <Project Path="N2T_VMTranslator/N2T_VMTranslator.vcxproj" Id="c63bd153-d9c8-46fc-83f9-d11d3b0bb2d5" />
 </Solution>

@@ -12,10 +12,24 @@ public:
 	CodeWriter(const std::filesystem::path& input_file_path);
 	~CodeWriter() ;
 
+	/// <summary>
+	/// 算術論理コマンド用の書き込み処理
+	/// コマンドを名乗っているだけの仕様外の文字列が渡されると例外を送出する
+	/// </summary>
+	/// <param name="command"></param>
 	void WriteArithmetic(const std::string& command);
 	void WritePush(const std::string& segment, std::size_t index);
 	void WritePop(const std::string& segment, std::size_t index);
+
+	/// <summary>
+	/// プログラム終了時用無限ループを作成する　他のアセンブリ生成が全て終わった後に一度だけ呼ぶのを想定
+	/// </summary>
 	void WriteEndLoop();
+
+	/// <summary>
+	/// 書き込み先ファイルを明示的に閉じる
+	/// デストラクタでも勝手に呼ばれるので呼ばなくてもよい
+	/// </summary>
 	void close();
 private:
 	enum class CompareType
@@ -43,10 +57,15 @@ private:
 	void WritePushD();
 	void WritePopToD();
 
-	void WriteAInstruction(const std::string& symbol);
 	void WriteLoadAFromMemoryAtSymbol(const std::string& symbol);
-	void WriteDataToMemory();//本やアセンブリの表記に近いWriteDToMも考えたが、結局Dをデータレジスタと読み替えて考えることが多かったのでこちらに
+	void WriteLoadConstantToD(std::size_t index);
+	void WriteAInstruction(const std::string& symbol);
+	
+	//本やアセンブリの表記に近いWriteDToMも考えたが、結局Dをデータレジスタと読み替えて考えることが多かったのでこちらにしてみた
+	//が他と比較して少し浮いているような気もしてきた 
+	void WriteDataToMemory();
 	void WriteMemoryToData();
+	
 
 	void WriteLabel(const std::string& symbol);
 private:
@@ -57,10 +76,6 @@ private:
 		{CompareType::GT,0},
 		{CompareType::LT,0},
 	};
-	//リファクタのためmap化
-	//std::size_t eq_counter_ = 0;
-	//std::size_t gt_counter_ = 0;
-	//std::size_t lt_counter_ = 0;
 
 	inline static const std::unordered_map<CompareType, BranchLabel> BRANCH_LABELS
 	{
@@ -68,5 +83,7 @@ private:
 		{CompareType::GT,BranchLabel("GT_TRUE","GT_END")},
 		{CompareType::LT,BranchLabel("LT_TRUE","LT_END")},
 	};
+
+	const std::string static_symbol_base_;
 };
 
