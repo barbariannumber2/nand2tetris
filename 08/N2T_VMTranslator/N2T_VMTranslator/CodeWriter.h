@@ -17,18 +17,22 @@ public:
 	/// コマンドを名乗っているだけの仕様外の文字列が渡されると例外を送出する
 	/// </summary>
 	/// <param name="command"></param>
-	void WriteArithmetic(const std::string& command);
+	void WriteArithmetic(std::string_view command);
 
-	void WritePush(const std::string& segment, std::size_t index);
-	void WritePop(const std::string& segment, std::size_t index);
+	void WritePush(std::string_view segment, std::size_t index, std::string_view source_file_name);
+	void WritePop(std::string_view segment, std::size_t index, std::string_view source_file_name);
 
 	/// <summary>
 	/// 受け取った文字列を(label_name)の形式でラベルとして書き込む 
 	/// </summary>
 	/// <param name="label_name"></param>
-	void WriteLabel(const std::string& label_name);
-	void WriteGoto(const std::string& label_name);
-	void WriteIf(const std::string& label_name);
+	void WriteLabel(std::string_view label_name);
+	void WriteGoto(std::string_view label_name);
+	void WriteIf(std::string_view label_name);
+
+	void WriteFunction(std::string_view function_name, std::size_t n_vars, std::string_view source_file_name);
+	void WriteCall(std::string_view function_name, std::size_t n_args, std::string_view source_file_name);
+	void WriteReturn();
 
 	/// <summary>
 	/// プログラム終了時用無限ループを作成する　他のアセンブリ生成が全て終わった後に一度だけ呼ぶのを想定
@@ -66,16 +70,16 @@ private:
 	void WritePushD();
 	void WritePopToD();
 
-	void WriteLoadAFromMemoryAtSymbol(const std::string& symbol);
+	void WriteLoadAFromMemoryAtSymbol(std::string_view symbol);
 	void WriteLoadConstantToD(std::size_t index);
-	void WriteAInstruction(const std::string& symbol);
+	void WriteAInstruction(std::string_view symbol);
 	
 	//本やアセンブリの表記に近いWriteDToMも考えたが、結局Dをデータレジスタと読み替えて考えることが多かったのでこちらにしてみた
 	//が他と比較して少し浮いているような気もしてきた 
 	void WriteDataToMemory();
 	void WriteMemoryToData();
 	
-	void WriteJumpLabel(const std::string& label_name);
+	void WriteJumpLabel(std::string_view label_name);
 	
 private:
 	std::ofstream output_stream_;
@@ -92,7 +96,5 @@ private:
 		{CompareType::GT,BranchLabel("GT_TRUE","GT_END")},
 		{CompareType::LT,BranchLabel("LT_TRUE","LT_END")},
 	};
-
-	const std::string static_symbol_base_;
 };
 

@@ -17,8 +17,9 @@ public:
 	void NextLineRead() { current_line_index_++; }
 	void ResetLineRead() { current_line_index_ = 0; }
 
+	std::string GetFileNameStem() const;
 	CommandType GetCurrentCommandType() const;
-	std::string GetCurrentCommandArg1() const;
+	std::string_view GetCurrentCommandArg1() const;
 	std::size_t GetCurrentCommandArg2() const;
 
 private:
@@ -34,6 +35,7 @@ private:
 	bool IsOutOfRange() const { return current_line_index_ >= file_contents_.size() || current_line_index_ < 0; }
 
 private:
+	const std::string source_file_stem_;
 	std::vector<FileContent> file_contents_;
 	std::size_t current_line_index_=0;
 };

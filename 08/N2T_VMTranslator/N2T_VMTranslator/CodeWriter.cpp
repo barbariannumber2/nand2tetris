@@ -18,7 +18,6 @@ namespace
 
 CodeWriter::CodeWriter(const std::filesystem::path& input_file_path)
 	:output_stream_(input_file_path)
-	, static_symbol_base_(input_file_path.stem().string())
 {}
 
 CodeWriter::~CodeWriter()
@@ -29,7 +28,7 @@ CodeWriter::~CodeWriter()
 // 仕様内算術論理コマンドの文字列を一か所にまとめて、Parserのコマンドタイプ判定処理と整合性を取りたいと感じている
 // が、書籍の構造サンプルからあまり崩すのも良くないと思うので、気をつけつつ直書き
 // セグメントの詳細まではparserが把握しなくてよいpush,popのように、算術論理コマンドも○○ add,○○  subとかになっていたなら楽だったのだが...
-void CodeWriter::WriteArithmetic(const std::string & command)
+void CodeWriter::WriteArithmetic(std::string_view command)
 {
 	if (command == "add")
 	{
@@ -88,7 +87,7 @@ void CodeWriter::WriteArithmetic(const std::string & command)
 //コマンドの各種セグメント指定用文字列は定数化するべき
 //サボってる 定数用意したらpopと一緒に修正
 //文字列そのまま比較してるからswitchじゃなく長いif/else ifになってるのが個人的にはちょっと気に食わない
-void CodeWriter::WritePush(const std::string& segment, std::size_t index)
+void CodeWriter::WritePush(std::string_view segment, std::size_t index, std::string_view source_file_name)
 {
 	//pushするデータをDレジスタに準備
 
@@ -152,14 +151,14 @@ void CodeWriter::WritePush(const std::string& segment, std::size_t index)
 	}
 	else if (segment == "static")
 	{
-		const std::string static_symbol = static_symbol_base_ + std::to_string(index);
+		const std::string static_symbol = std::string(source_file_name) + std::to_string(index);
 		WriteAInstruction(static_symbol);
 		WriteMemoryToData();
 	}
 	WritePushD();
 }
 
-void CodeWriter::WritePop(const std::string& segment, std::size_t index)
+void CodeWriter::WritePop(std::string_view segment, std::size_t index, std::string_view source_file_name)
 {
 	//Push同様、local / argument / this / thatは参照するベースアドレスの格納先が違うだけでやっていることは同じなので共通化した方が良いと思うが、良い関数名が思い浮かばない
 	//WritePopToBasePointer(base_symbol, index)とかは一応の案
@@ -260,27 +259,100 @@ void CodeWriter::WritePop(const std::string& segment, std::size_t index)
 	else if (segment == "static")
 	{
 		WritePopToD();
-		const std::string static_symbol = static_symbol_base_ + std::to_string(index);
+		const std::string static_symbol = std::string(source_file_name) + std::to_string(index);
 		WriteAInstruction(static_symbol);
 		WriteDataToMemory();
 	}
 }
 
-void CodeWriter::WriteLabel(const std::string& label_name)
+void CodeWriter::WriteLabel(std::string_view label_name)
 {
 	output_stream_ << "(" << label_name << ")" << std::endl;
 }
 
-void CodeWriter::WriteGoto(const std::string& label_name)
+void CodeWriter::WriteGoto(std::string_view label_name)
 {
 	WriteJumpLabel(label_name);
 }
 
-void CodeWriter::WriteIf(const std::string& label_name)
+void CodeWriter::WriteIf(std::string_view label_name)
 {
 	WritePopToD();
 	WriteAInstruction(label_name);
 	output_stream_ << "D;JNE" << std::endl;
+}
+
+void CodeWriter::WriteFunction(std::string_view function_name, std::size_t n_vars, std::string_view source_file_name)
+{
+	std::string label_name = std::string(function_name) + "." + source_file_name.data();
+	WriteLabel(label_name);
+
+	for (std::size_t i = 0; i < n_vars; i++)
+	{
+		WriteLoadConstantToD(0);
+		WritePushD();
+	}
+}
+
+void CodeWriter::WriteCall(std::string_view function_name, std::size_t n_args, std::string_view source_file_name)
+{}
+
+void CodeWriter::WriteReturn()
+{
+	//以下、210ページの疑似アセンブリの内容をそのまま書いてるだけ
+
+	WriteAInstruction(LOCAL_SYMBOL);
+	WriteMemoryToData();
+	WriteAInstruction(TEMPORARY_MEMORY_1);
+	WriteDataToMemory();
+	
+	//まだ一次変数の値はDに残っているので、WriteLoadConstantToDを使わずAにだけ読み込んで計算を行う
+	WriteAInstruction("5");
+	output_stream_ << "A=D-A" << std::endl;
+	WriteMemoryToData();
+	WriteAInstruction(TEMPORARY_MEMORY_2);
+	WriteDataToMemory();
+
+	WritePopToD();
+	WriteLoadAFromMemoryAtSymbol(ARGUMENT_SYMBOL);
+	WriteDataToMemory();
+
+	WriteAInstruction(ARGUMENT_SYMBOL);
+	output_stream_ << "D=M+1" << std::endl;
+	WriteAInstruction(SP_SYMBOL);
+	WriteDataToMemory();
+
+	//以下の処理たちを関数化するならM-1の形じゃなくWriteLoadConstantToD(1);とM-Dの形でも良い
+	//誤差だけど一応こっちの方が命令数は少ない
+	WriteAInstruction(TEMPORARY_MEMORY_1);
+	output_stream_ << "A=M-1" << std::endl;
+	WriteMemoryToData();
+	WriteAInstruction(THAT_SYMBOL);
+	WriteDataToMemory();
+
+	WriteLoadConstantToD(2);
+	WriteAInstruction(TEMPORARY_MEMORY_1);
+	output_stream_ << "A=M-D" << std::endl;
+	WriteMemoryToData();
+	WriteAInstruction(THIS_SYMBOL);
+	WriteDataToMemory();
+
+	WriteLoadConstantToD(3);
+	WriteAInstruction(TEMPORARY_MEMORY_1);
+	output_stream_ << "A=M-D" << std::endl;
+	WriteMemoryToData();
+	WriteAInstruction(ARGUMENT_SYMBOL);
+	WriteDataToMemory();
+
+	WriteLoadConstantToD(4);
+	WriteAInstruction(TEMPORARY_MEMORY_1);
+	output_stream_ << "A=M-D" << std::endl;
+	WriteMemoryToData();
+	WriteAInstruction(LOCAL_SYMBOL);
+	WriteDataToMemory();
+
+	WriteLoadAFromMemoryAtSymbol(TEMPORARY_MEMORY_2);
+	output_stream_ << "0;JMP" << std::endl;
 }
 
 void CodeWriter::WriteEndLoop()
@@ -384,7 +456,7 @@ void CodeWriter::WritePopToD()
 	WriteMemoryToData();
 }
 
-void CodeWriter::WriteLoadAFromMemoryAtSymbol(const std::string& symbol)
+void CodeWriter::WriteLoadAFromMemoryAtSymbol(std::string_view symbol)
 {
 	WriteAInstruction(symbol);
 	output_stream_ << "A=M" << std::endl;
@@ -396,9 +468,9 @@ void CodeWriter::WriteLoadConstantToD(std::size_t index)
 	output_stream_ << "D=A" << std::endl;
 }
 
-void CodeWriter::WriteAInstruction(const std::string & symbol)
+void CodeWriter::WriteAInstruction(std::string_view symbol)
 {
-	output_stream_ << "@"+symbol << std::endl;
+	output_stream_ << "@" << symbol << std::endl;
 }
 
 void CodeWriter::WriteDataToMemory()
@@ -411,7 +483,7 @@ void CodeWriter::WriteMemoryToData()
 	output_stream_ << "D=M" << std::endl;
 }
 
-void CodeWriter::WriteJumpLabel(const std::string& label_name)
+void CodeWriter::WriteJumpLabel(std::string_view label_name)
 {
 	WriteAInstruction(label_name);
 	output_stream_ << "0;JMP" << std::endl;

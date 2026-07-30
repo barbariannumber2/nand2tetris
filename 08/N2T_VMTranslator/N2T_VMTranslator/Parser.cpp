@@ -25,12 +25,14 @@ namespace
 		{"goto",CommandType::C_GOTO},
 		{"if-goto",CommandType::C_IF},
 		{"function",CommandType::C_FUNCTION},
-		{"call",CommandType::C_CALL}
+		{"call",CommandType::C_CALL},
+		{"return",CommandType::C_RETURN}
 	};
 }
 
 Parser::Parser(const std::filesystem::path& file_path)
-	: file_contents_()
+	: source_file_stem_(file_path.stem().string())//string()はC++26で非推奨となる
+	, file_contents_()
 {
 	std::ifstream file(file_path);
 	if (!file)
@@ -98,6 +100,7 @@ Parser::Parser(const std::filesystem::path& file_path)
 			{
 				throw std::runtime_error("コマンドが適切な構文で書かれていません");
 			}
+			break;
 		case CommandType::C_RETURN:
 			//引数はなく、対応する文字列も一つなのでタイプ以外保持する必要はない
 			break;
@@ -118,6 +121,11 @@ bool Parser::HasMoreLines() const
 	return current_line_index_ < file_contents_.size();
 }
 
+std::string Parser::GetFileNameStem() const
+{
+	return source_file_stem_;
+}
+
 CommandType Parser::GetCurrentCommandType() const
 {
 	if (IsOutOfRange())
@@ -128,7 +136,7 @@ CommandType Parser::GetCurrentCommandType() const
 	return file_contents_[current_line_index_].command_type.value();
 }
 
-std::string Parser::GetCurrentCommandArg1() const
+std::string_view Parser::GetCurrentCommandArg1() const
 {
 	if (IsOutOfRange())
 	{
