@@ -18,7 +18,9 @@ namespace
 
 CodeWriter::CodeWriter(const std::filesystem::path& input_file_path)
 	:output_stream_(input_file_path)
-{}
+{
+	WriteBootstrap();
+}
 
 CodeWriter::~CodeWriter()
 {
@@ -282,10 +284,9 @@ void CodeWriter::WriteIf(std::string_view label_name)
 	output_stream_ << "D;JNE" << std::endl;
 }
 
-void CodeWriter::WriteFunction(std::string_view function_name, std::size_t n_vars, std::string_view source_file_name)
+void CodeWriter::WriteFunction(std::string_view function_name, std::size_t n_vars)
 {
-	std::string label_name = std::string(function_name) + "." + source_file_name.data();
-	WriteLabel(label_name);
+	WriteLabel(function_name);
 
 	for (std::size_t i = 0; i < n_vars; i++)
 	{
@@ -294,8 +295,52 @@ void CodeWriter::WriteFunction(std::string_view function_name, std::size_t n_var
 	}
 }
 
-void CodeWriter::WriteCall(std::string_view function_name, std::size_t n_args, std::string_view source_file_name)
-{}
+void CodeWriter::WriteCall(std::string_view function_name, std::size_t n_args)
+{
+	//labelは、定義された位置から見て次の命令がある行を示す定数へと置き換えられる
+	//ので、戻ってくる場所としてその行を記録
+	const std::string return_label = std::string(function_name) + "$ret." + std::to_string(return_label_counter_);
+	WriteAInstruction(return_label);
+	output_stream_ << "D=A" << std::endl;
+	WritePushD();
+
+	WriteAInstruction(LOCAL_SYMBOL);
+	WriteMemoryToData();
+	WritePushD();
+
+	WriteAInstruction(ARGUMENT_SYMBOL);
+	WriteMemoryToData();
+	WritePushD();
+
+	WriteAInstruction(THIS_SYMBOL);
+	WriteMemoryToData();
+	WritePushD();
+
+	WriteAInstruction(THAT_SYMBOL);
+	WriteMemoryToData();
+	WritePushD();
+
+	WriteAInstruction(SP_SYMBOL);
+	WriteMemoryToData();
+	WriteAInstruction("5");
+	output_stream_ << "D=D-A" << std::endl;
+	WriteAInstruction(std::to_string(n_args));
+	output_stream_ << "D=D-A" << std::endl;
+	WriteAInstruction(ARGUMENT_SYMBOL);
+	WriteDataToMemory();
+
+	WriteAInstruction(SP_SYMBOL);
+	WriteMemoryToData();
+	WriteAInstruction(LOCAL_SYMBOL);
+	WriteDataToMemory();
+
+	WriteAInstruction(function_name);
+	output_stream_ << "0;JMP" << std::endl;
+
+	WriteLabel(return_label);
+
+	return_label_counter_++;
+}
 
 void CodeWriter::WriteReturn()
 {
@@ -364,6 +409,14 @@ void CodeWriter::WriteEndLoop()
 void CodeWriter::close()
 {
 	output_stream_.close(); 
+}
+
+void CodeWriter::WriteBootstrap()
+{
+	WriteLoadConstantToD(256);
+	WriteAInstruction(SP_SYMBOL);
+	WriteDataToMemory();
+	WriteCall("Sys.init", 0);
 }
 
 /// <summary>

@@ -93,10 +93,10 @@ void VMTranslator::Translate()
 				writer.WriteIf(parser->GetCurrentCommandArg1());
 				break;
 			case CommandType::C_FUNCTION:
-				writer.WriteFunction(parser->GetCurrentCommandArg1(), parser->GetCurrentCommandArg2(), parser->GetFileNameStem());
+				writer.WriteFunction(parser->GetCurrentCommandArg1(), parser->GetCurrentCommandArg2());
 				break;
 			case CommandType::C_CALL:
-				writer.WriteCall(parser->GetCurrentCommandArg1(), parser->GetCurrentCommandArg2(), parser->GetFileNameStem());
+				writer.WriteCall(parser->GetCurrentCommandArg1(), parser->GetCurrentCommandArg2());
 				break;
 			case CommandType::C_RETURN:
 				writer.WriteReturn();

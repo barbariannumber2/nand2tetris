@@ -30,8 +30,8 @@ public:
 	void WriteGoto(std::string_view label_name);
 	void WriteIf(std::string_view label_name);
 
-	void WriteFunction(std::string_view function_name, std::size_t n_vars, std::string_view source_file_name);
-	void WriteCall(std::string_view function_name, std::size_t n_args, std::string_view source_file_name);
+	void WriteFunction(std::string_view function_name, std::size_t n_vars);
+	void WriteCall(std::string_view function_name, std::size_t n_args);
 	void WriteReturn();
 
 	/// <summary>
@@ -63,6 +63,7 @@ private:
 	};
 
 private:
+	void WriteBootstrap();
 	void WritePrepareBinaryOperands();
 	
 	void WriteBranch(CompareType type);
@@ -80,7 +81,6 @@ private:
 	void WriteMemoryToData();
 	
 	void WriteJumpLabel(std::string_view label_name);
-	
 private:
 	std::ofstream output_stream_;
 	std::unordered_map<CompareType, std::size_t> branch_counters_
@@ -89,6 +89,7 @@ private:
 		{CompareType::GT,0},
 		{CompareType::LT,0},
 	};
+	std::size_t return_label_counter_=0;
 
 	inline static const std::unordered_map<CompareType, BranchLabel> BRANCH_LABELS
 	{

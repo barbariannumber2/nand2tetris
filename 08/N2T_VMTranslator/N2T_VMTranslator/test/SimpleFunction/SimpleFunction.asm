@@ -1,4 +1,4 @@
-(SimpleFunction.test.SimpleFunction)
+(SimpleFunction.test)
 @0
 D=A
 @SP
