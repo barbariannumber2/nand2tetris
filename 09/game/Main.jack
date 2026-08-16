@@ -1,0 +1,9 @@
+class Main {
+    function void main() {
+        var GameLoop loop;
+        let loop = GameLoop.new();
+        do loop.run();
+        do loop.dispose();
+        return;
+    }
+}

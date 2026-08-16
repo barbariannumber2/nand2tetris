@@ -1,0 +1,52 @@
+function GameLoop.new 0
+    push constant 1
+    call Memory.alloc 1
+    pop pointer 0
+    push constant 0
+    push constant 0
+    call Drawer.new 2
+    pop this 0
+    push pointer 0
+    return
+function GameLoop.dispose 0
+    push argument 0
+    pop pointer 0
+    push this 0
+    call Drawer.dispose 1
+    pop temp 0
+    push pointer 0
+    call Memory.deAlloc 1
+    pop temp 0
+    push constant 0
+    return
+function GameLoop.run 1
+    push argument 0
+    pop pointer 0
+    push constant 0
+    pop local 0
+label GameLoop_0
+    push local 0
+    not
+    not
+    if-goto GameLoop_1
+    call Keyboard.keyPressed 0
+    push constant 81
+    eq
+    not
+    if-goto GameLoop_3
+    push constant 1
+    neg
+    pop local 0
+    goto GameLoop_2
+label GameLoop_3
+    push this 0
+    call Drawer.action 1
+    pop temp 0
+label GameLoop_2
+    push constant 1
+    call Sys.wait 1
+    pop temp 0
+    goto GameLoop_0
+label GameLoop_1
+    push constant 0
+    return

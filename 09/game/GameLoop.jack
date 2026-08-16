@@ -1,0 +1,33 @@
+class GameLoop {
+    field Drawer drawer;
+    constructor GameLoop new(){
+        let drawer=Drawer.new(0,0);
+        return this;
+    }
+
+    method void dispose() {
+      do drawer.dispose();
+      do Memory.deAlloc(this);
+      return;
+   }
+
+   method void run() {
+    var boolean exit;
+    let exit = false;
+
+    while(~exit){
+
+        if(Keyboard.keyPressed() = 81)
+        {
+            let exit=true;
+        }
+        else
+        {
+            do drawer.action();
+        }
+        do Sys.wait(1);
+    }
+
+    return;
+   }
+}

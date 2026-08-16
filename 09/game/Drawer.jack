@@ -1,0 +1,63 @@
+class Drawer{
+    field int x;
+    field int y;
+    field boolean isPunched;
+
+    constructor Drawer new(int initX, int initY){
+        let x=initX;
+        let y=initY;
+        let isPunched=false;
+        do draw();
+        return this;
+    }
+
+    method void dispose() {
+      do Memory.deAlloc(this);
+      return;
+   }
+
+    method void action(){
+        var char key;
+        var int moveX;
+        var int moveY;
+        let key = Keyboard.keyPressed();
+        let moveX=0;
+        let moveY=0;
+
+        if ((key = 131) & (y>0)) { let moveY = (moveY-1); }   // up arrow
+        if ((key = 133) & (y<254)) { let moveY = (moveY+1); }   // down arrow
+        if ((key = 130) & (x>0)) { let moveX = (moveX-1); }   // left arrow
+        if ((key = 132) & (x<510)) { let moveX = (moveX+1); }   // right arrow
+
+        if( (~(moveX=0)) | (~(moveY=0)) )
+        {
+            if(~isPunched)
+            {
+                do erase();
+            }
+            let x=(x+moveX);
+            let y=(y+moveY);
+            do draw();
+            let isPunched=false;
+        }
+
+        if (key = 120)  // x key
+        { 
+            let isPunched=true;
+        }
+        return;
+    }
+
+    method void draw() {
+      do Screen.setColor(true);
+      do Screen.drawPixel(x, y);
+      return;
+   }
+
+   /** Erases the square from the screen. */
+   method void erase() {
+      do Screen.setColor(false);
+      do Screen.drawPixel(x, y);
+      return;
+   }
+}
