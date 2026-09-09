@@ -2,10 +2,27 @@
 //
 
 #include <iostream>
+#include <memory>
+#include "JackAnalyzer.h"
 
-int main()
+int main(int argc, char* argv[])
 {
-    std::cout << "Hello World!\n";
+	if (argc < 2)
+	{
+		std::cerr << "Usage: " << argv[0] << " <file_path>" << std::endl;
+		return 1;
+	}
+
+	try 
+	{
+		std::unique_ptr<JackAnalyzer> analyzer = std::make_unique<JackAnalyzer>(std::filesystem::path(argv[1]));
+	}
+	catch (const std::exception& e)
+	{
+		std::cerr << "Error: " << e.what() << std::endl;
+		return 1;
+	}
+	return 0;
 }
 
 // プログラムの実行: Ctrl + F5 または [デバッグ] > [デバッグなしで開始] メニュー

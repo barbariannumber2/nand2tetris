@@ -21,6 +21,6 @@ enum class KeywordType
 	RETURN,
 	TRUE,
 	FALSE,
-	NULL,
+	NUL,//書籍の「NULL」そのままだとC++の標準のNULLマクロと衝突するのでNULに変更
 	THIS
 };
