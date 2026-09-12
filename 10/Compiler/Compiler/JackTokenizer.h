@@ -23,6 +23,7 @@ public:
 	std::string_view CurrentSymbol();
 	std::string_view CurrentIdentifier();
 	//書籍ほぼそのままの命名でintとしているが、仕様上は0~32767までの範囲であることが保証されているので、std::size_tで返す
+	//結局後々ファイルに文字として出力するのでこれも文字列で返した方が良いかもしれない
 	std::size_t CurrentIntVal();
 	std::string_view CurrentStringVal();
 
@@ -38,20 +39,11 @@ private:
 
 private:
 	bool IsOutOfRange() const { return current_token_index_ >= file_contents_.size() || current_token_index_ < 0; }
-	/// <summary>
-	/// getで読み込んだ1文字が'/'のときに呼ばれる想定。
-	/// 続く文字を基に行コメントかを確認し、コメントなら改行文字まで(次のgetが次の行の一文字目となる状態まで)スキップする。
-	/// </summary>
-	/// <param name="file"></param>
-	/// <returns>スキップ処理を行ったらtrue</returns>
 	bool SkipLineComment(std::ifstream& file);
-	/// <summary>
-	/// getで読み込んだ1文字が'/'のときに呼ばれる想定。
-	/// 続く文字を基にブロックコメントかを確認し、コメントなら*/が現れるまでスキップする。
-	/// </summary>
-	/// <param name="file"></param>
-	/// <returns>スキップ処理を行ったらtrue</returns>
 	bool SkipBlockComment(std::ifstream& file);
+	std::string ExtractStringConstant(std::ifstream& file);
+	std::string ExtractIntConstant(std::ifstream& file, char first_char);
+	std::string ExtractIdentifier(std::ifstream& file, char first_char);
 
 private:
 	const std::string source_file_stem_;

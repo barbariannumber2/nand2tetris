@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include <iostream>
 #include <string>
+#include <cctype>
 
 void Trim(std::string& str)
 {
@@ -48,4 +49,24 @@ std::size_t SToSt(const std::string& str)
         std::cout << "数値への変換が失敗しました" << std::endl;
         return 0;
     }
+}
+
+bool IsDigitSafe(char ch)
+{
+	return std::isdigit(static_cast<unsigned char>(ch));
+}
+
+bool IsAlphaSafe(char ch)
+{
+	return std::isalpha(static_cast<unsigned char>(ch));
+}
+
+bool IsSpaceSafe(char ch)
+{
+	return std::isspace(static_cast<unsigned char>(ch));
+}
+
+bool IsAlnumSafe(char ch)
+{
+	return std::isalnum(static_cast<unsigned char>(ch));
 }
