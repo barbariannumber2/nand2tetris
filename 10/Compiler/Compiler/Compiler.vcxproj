@@ -140,6 +140,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="CompilationEngine.cpp" />
+    <ClCompile Include="IJackTokenizer.h" />
     <ClCompile Include="JackAnalyzer.cpp" />
     <ClCompile Include="JackTokenizer.cpp" />
     <ClCompile Include="KeywordType.h" />

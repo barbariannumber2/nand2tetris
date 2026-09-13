@@ -1,29 +1,27 @@
 ﻿#include "JackAnalyzer.h"
+#include "CompilationEngine.h"
 #include <iostream>
 
 JackAnalyzer::JackAnalyzer(const std::filesystem::path& input_path)
-	: output_file_path_(MakeOutputPath(input_path))
-	, tokenizers_()
+	: tokenizers_()
 {
 	const auto target_files = CollectTargetFiles(input_path);
 	for (const auto& file : target_files)
 	{
-		tokenizers_.emplace_back(std::make_unique<JackTokenizer>(file));
+		tokenizers_.push_back(std::make_unique<JackTokenizer>(file));
 	}
 }
 
 
-std::filesystem::path JackAnalyzer::MakeOutputPath(const std::filesystem::path& input)
+void JackAnalyzer::Compile()
 {
-	if (std::filesystem::is_directory(input))
+	for (auto& tokenizer : tokenizers_)
 	{
-		const std::string output_file_name = input.filename().string() + std::string(OUTPUT_FILE_EXTENSION);
-		return input / output_file_name;
+		std::cout << "コンパイル対象: " << tokenizer->GetSourceFilePath() << std::endl;
+		CompilationEngine engine(MakeOutputPath(tokenizer->GetSourceFilePath()), *tokenizer);
+		engine.CompileClass();
+		engine.close();
 	}
-
-	std::filesystem::path output = input;
-	output.replace_extension(OUTPUT_FILE_EXTENSION);
-	return output;
 }
 
 std::vector<std::filesystem::path> JackAnalyzer::CollectTargetFiles(const std::filesystem::path& input)
@@ -59,4 +57,15 @@ std::vector<std::filesystem::path> JackAnalyzer::CollectTargetFiles(const std::f
 		throw std::runtime_error("フォルダ内に " + std::string(TARGET_FILE_EXTENSION) + " ファイルがありません。");
 	}
 	return files;
+}
+
+
+std::filesystem::path JackAnalyzer::MakeOutputPath(const std::filesystem::path& input)
+{
+	std::filesystem::path output = input;
+	output.replace_extension(OUTPUT_FILE_EXTENSION);
+	std::filesystem::path filename = input.filename();
+	filename += 'T';
+	output.replace_filename(filename);
+	return output;
 }

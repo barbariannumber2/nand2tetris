@@ -41,7 +41,7 @@ namespace
 }
 
 JackTokenizer::JackTokenizer(const std::filesystem::path& file_path)
-	: source_file_stem_(file_path.stem().string())//string()はC++26で非推奨となる
+	: source_file_path_(file_path)
 	, file_contents_()
 {
 	std::ifstream file(file_path);
@@ -133,12 +133,12 @@ bool JackTokenizer::HasMoreTokens() const
     return current_token_index_ < file_contents_.size();
 }
 
-std::string JackTokenizer::GetFileNameStem() const
+std::filesystem::path JackTokenizer::GetSourceFilePath() const
 {
-    return source_file_stem_;
+    return source_file_path_;
 }
 
-TokenType JackTokenizer::CurrentTokenType()
+TokenType JackTokenizer::GetCurrentTokenType() const
 {
     if (IsOutOfRange())
     {
@@ -147,52 +147,64 @@ TokenType JackTokenizer::CurrentTokenType()
     return  file_contents_[current_token_index_].token_type.value();
 }
 
-KeywordType JackTokenizer::CurrentKeyword()
+KeywordType JackTokenizer::GetCurrentKeywordType() const
 {
     if (IsOutOfRange())
     {
-        throw std::out_of_range("indexが正しく設定されていない状態でCurrentKeyword()が呼び出されました。");
+        throw std::out_of_range("indexが正しく設定されていない状態でGetCurrentKeywordType()が呼び出されました。");
     }
 
     return file_contents_[current_token_index_].keyword_type.value();
 }
+//---------------------------
+//ここから
+std::string_view JackTokenizer::GetCurrentKeywordString() const
+{
+	if (IsOutOfRange())
+	{
+		throw std::out_of_range("indexが正しく設定されていない状態でGetCurrentKeywordString()が呼び出されました。");
+	}
+	return std::string_view(file_contents_[current_token_index_].token);
+}
 
-std::string_view JackTokenizer::CurrentSymbol()
+std::string_view JackTokenizer::GetCurrentSymbol() const
 {
     if (IsOutOfRange())
     {
-        throw std::out_of_range("indexが正しく設定されていない状態でCurrentSymbol()が呼び出されました。");
+        throw std::out_of_range("indexが正しく設定されていない状態でGetCurrentSymbol()が呼び出されました。");
     }
     return std::string_view(file_contents_[current_token_index_].token);
 }
 
-std::string_view JackTokenizer::CurrentIdentifier()
+std::string_view JackTokenizer::GetCurrentIdentifier() const
 {
     if (IsOutOfRange())
     {
-        throw std::out_of_range("indexが正しく設定されていない状態でCurrentIdentifier()が呼び出されました。");
+        throw std::out_of_range("indexが正しく設定されていない状態でGetCurrentIdentifier()が呼び出されました。");
     }
     return std::string_view(file_contents_[current_token_index_].token);
 }
 
-std::size_t JackTokenizer::CurrentIntVal()
+std::size_t JackTokenizer::GetCurrentIntVal() const
 {
     if (IsOutOfRange())
     {
-        throw std::out_of_range("indexが正しく設定されていない状態でCurrentIntVal()が呼び出されました。");
+        throw std::out_of_range("indexが正しく設定されていない状態でGetCurrentIntVal()が呼び出されました。");
     }
     return SToSt(file_contents_[current_token_index_].token);
 }
 
-std::string_view JackTokenizer::CurrentStringVal()
+std::string_view JackTokenizer::GetCurrentStringVal() const
 {
     if (IsOutOfRange())
     {
-        throw std::out_of_range("indexが正しく設定されていない状態でCurrentStringVal()が呼び出されました。");
+        throw std::out_of_range("indexが正しく設定されていない状態でGetCurrentStringVal()が呼び出されました。");
     }
     return std::string_view(file_contents_[current_token_index_].token);
 }
-
+//ここまでの関数群に関して、やってることは同じ(GetCurrentIntValの戻り値も文字列にしようと思えばできる)なので、正直分ける意味はあまりないが、
+//書籍のAPI例に近づけるためにこの形とした 
+//---------------------------
 
 /// <summary>
 /// <para>getで読み込んだ1文字が'/'のときに呼ばれる想定。</para>
