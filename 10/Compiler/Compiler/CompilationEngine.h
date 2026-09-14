@@ -1,6 +1,9 @@
 ﻿#pragma once
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
+#include <string_view>
+#include <functional>
 
 class IJackTokenizer;
 class CompilationEngine
@@ -13,6 +16,7 @@ public:
 	void CompileClassVarDec();
 	void CompileSubroutine();
 	void CompileParameterList();
+	void CompileSubroutineBody();
 	void CompileVarDec();
 	void CompileStatements();
 	void CompileLet();
@@ -24,11 +28,20 @@ public:
 	void CompileTerm();
 	std::size_t CompileExpressionList();
 	/// <summary>
-/// 書き込み先ファイルを明示的に閉じる
-/// デストラクタでも勝手に呼ばれるので呼ばなくてもよい
-/// </summary>
+	/// 書き込み先ファイルを明示的に閉じる
+	/// デストラクタでも勝手に呼ばれるので呼ばなくてもよい
+	/// </summary>
 	void close();
 private:
+	using IsExpectedFunc = std::function<bool(const IJackTokenizer&)>;
+
+	void ConsumeExpectedToken(std::initializer_list<TokenType> expected_types, std::string_view error_message);
+	void ConsumeExpectedKeyword(std::initializer_list <KeywordType> expected_keywords, std::string_view error_message);
+	void ConsumeExpectedSymbol(std::string_view expected_symbol, std::string_view error_message);
+	void ConsumeIfVarType(std::string_view error_message);
+	void ConsumeIfReturnType(std::string_view error_message);
+	void ConsumeIfExpected(IsExpectedFunc is_expected_func, std::string_view error_message);
+
 	void WriteCurrentToken();
 	void WriteBlockStartTag(const std::string_view tag_name);
 	void WriteBlockEndTag(const std::string_view tag_name);

@@ -11,7 +11,7 @@ namespace
 	{ TokenType::SYMBOL, "symbol" },
 	{ TokenType::IDENTIFIER, "identifier" },
 	{ TokenType::INT_CONST, "integerConstant" },
-	{ TokenType::STRING_CONST, "StringConstant" }
+	{ TokenType::STRING_CONST, "stringConstant" }//書籍の記載ではstringConstantのsが大文字になっているが、xmlのタグ名は小文字だった
 	};
 }
 
@@ -33,31 +33,17 @@ void CompilationEngine::CompileClass()
 	}
 	std::string_view keyword = tokenizer_.GetCurrentKeywordString();
 	WriteBlockStartTag(keyword);
-	tokenizer_.ReadNextToken();
-
-	if (tokenizer_.GetCurrentTokenType() != TokenType::IDENTIFIER)
-	{
-		throw std::runtime_error("classキーワードの次がIdentifierになっていません");
-	}
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
 
-	if(tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL || tokenizer_.GetCurrentSymbol() != "{")
-	{
-		throw std::runtime_error("class名の次が '{' になっていません");
-	}
-	WriteCurrentToken();
-	tokenizer_.ReadNextToken();
+	ConsumeExpectedToken({ TokenType::IDENTIFIER }, "classキーワードの次がIdentifierになっていません");
+
+	ConsumeExpectedSymbol("{", "class名の次が '{' になっていません");
 
 	CompileClassVarDec();
 	CompileSubroutine();
 
-	if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL || tokenizer_.GetCurrentSymbol() != "}")
-	{
-		throw std::runtime_error(" クラス定義の'}' が正しい位置に見つかりません");
-	}
-	WriteCurrentToken();
-	tokenizer_.ReadNextToken();
+	ConsumeExpectedSymbol("}", "クラス定義を閉じる'}' が見つかりません");
 
 	WriteBlockEndTag(keyword);
 }
@@ -72,52 +58,61 @@ void CompilationEngine::CompileClassVarDec()
 	{
 		return;
 	}
+	WriteBlockStartTag("classVarDec");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
 
-	if (tokenizer_.GetCurrentTokenType() != TokenType::KEYWORD && tokenizer_.GetCurrentTokenType() != TokenType::IDENTIFIER)
-	{
-		throw std::runtime_error("classVarDecの型が正しく設定されていません");
-	}
-	//ちょっとめんどくさいのでキーワードの詳細な型の判定は一旦さぼる、キーワードかIdentifierかだけみる
-	WriteCurrentToken();
-	tokenizer_.ReadNextToken();
+	ConsumeIfVarType("classVarDecの型が正しく設定されていません");
 
-
-	if (tokenizer_.GetCurrentTokenType() != TokenType::IDENTIFIER)
-	{
-		throw std::runtime_error("classVarDecの変数名が正しく設定されていません");
-	}
-	WriteCurrentToken();
-	tokenizer_.ReadNextToken();
+	ConsumeExpectedToken({ TokenType::IDENTIFIER }, "classVarDecの変数名が正しく設定されていません");
 
 	while (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == ",")
 	{
 		WriteCurrentToken();
 		tokenizer_.ReadNextToken();
-		if (tokenizer_.GetCurrentTokenType() != TokenType::IDENTIFIER)
-		{
-			throw std::runtime_error("classVarDecの連続した変数定義が正しい構造になっていません");
-		}
-		WriteCurrentToken();
-		tokenizer_.ReadNextToken();
+		ConsumeExpectedToken({ TokenType::IDENTIFIER }, "classVarDecの連続した変数定義が正しい構造になっていません");
 	}
 
-	if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL || tokenizer_.GetCurrentSymbol() != ";")
-	{
-		throw std::runtime_error("classVarDecの最後が';'になっていません");
-	}
-	WriteCurrentToken();
-	tokenizer_.ReadNextToken();
-
+	ConsumeExpectedSymbol(";", "classVarDecの最後が';'になっていません");
+	
+	WriteBlockEndTag("classVarDec");
 	CompileClassVarDec();//再帰的に呼び出して、連続するclassVarDecを処理する
 }
 
 void CompilationEngine::CompileSubroutine()
-{}
+{
+	if (tokenizer_.GetCurrentTokenType() != TokenType::KEYWORD)
+	{
+		return;
+	}
+	if (tokenizer_.GetCurrentKeywordType() != KeywordType::CONSTRUCTOR && tokenizer_.GetCurrentKeywordType() != KeywordType::FUNCTION && tokenizer_.GetCurrentKeywordType() != KeywordType::METHOD)
+	{
+		return;
+	}
+	WriteBlockStartTag("subroutineDec");
+	WriteCurrentToken();
+	tokenizer_.ReadNextToken();
+	ConsumeIfReturnType("subroutineの戻り値の型が正しく設定されていません");
+	ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineの名前が正しく設定されていません");
+	ConsumeExpectedSymbol("(", "subroutineの名前の次にパラメータリストの'('が見つかりませんません");
+	CompileParameterList();
+	ConsumeExpectedSymbol(")", "subroutineのパラメータリストを閉じる')'が見つかりません");
+	CompileSubroutineBody();
+	WriteBlockEndTag("subroutineDec");
+	CompileSubroutine();//再帰的に呼び出して、連続するsubroutineを処理する
+}
 
 void CompilationEngine::CompileParameterList()
 {}
+
+void CompilationEngine::CompileSubroutineBody()
+{
+	WriteBlockStartTag("subroutineBody");
+	ConsumeExpectedSymbol("{", "subroutineBodyの始まりが'{'になっていません");
+	CompileVarDec();
+	CompileStatements();
+	WriteBlockEndTag("subroutineBody");
+}
 
 void CompilationEngine::CompileVarDec()
 {}
@@ -153,6 +148,115 @@ std::size_t CompilationEngine::CompileExpressionList()
 void CompilationEngine::close()
 {
 	output_stream_.close();
+}
+
+/// <summary>
+/// 現在のトークンタイプが、引数に渡された期待値のいずれかと一致する場合、現在のトークンを出力し、次のトークンに進める。
+/// </summary>
+/// <param name="expected_types">出力として期待されるトークンのタイプ</param>
+/// <param name="error_message">一致しなかった場合に例外として出すメッセージ</param>
+void CompilationEngine::ConsumeExpectedToken(std::initializer_list<TokenType> expected_types, std::string_view error_message)
+{
+	auto is_expected_func = [&expected_types](const IJackTokenizer& tokenizer){
+			const TokenType actual_type = tokenizer.GetCurrentTokenType();
+			for (const TokenType expected_type : expected_types)
+			{
+				if (actual_type == expected_type)
+				{
+					return true;
+				}
+			}
+			return false;
+		};
+	ConsumeIfExpected(is_expected_func, error_message);
+}
+
+/// <summary>
+/// 現在のトークンが引数に渡されたキーワードタイプに一致する場合、現在のトークンを出力し、次のトークンに進める。
+/// </summary>
+/// <param name="expected_keyword"></param>
+/// <param name="error_message"></param>
+void CompilationEngine::ConsumeExpectedKeyword(std::initializer_list <KeywordType> expected_keywords, std::string_view error_message)
+{
+	auto is_expected_func = [expected_keywords](const IJackTokenizer& tokenizer) {
+		if (tokenizer.GetCurrentTokenType() != TokenType::KEYWORD)
+		{
+			return false;
+		}
+		const KeywordType current_keyword_type = tokenizer.GetCurrentKeywordType();
+		for (const KeywordType expected_keyword : expected_keywords)
+		{
+			if (current_keyword_type == expected_keyword)
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+	ConsumeIfExpected(is_expected_func, error_message);
+}
+
+/// <summary>
+/// 現在のトークンが引数に渡されたシンボルに一致する場合、現在のトークンを出力し、次のトークンに進める。
+/// </summary>
+/// <param name="expected_symbol"></param>
+/// <param name="error_message"></param>
+void CompilationEngine::ConsumeExpectedSymbol(std::string_view expected_symbol, std::string_view error_message)
+{
+	auto is_expected_func = [expected_symbol](const IJackTokenizer& tokenizer) {
+		return tokenizer.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer.GetCurrentSymbol() == expected_symbol;
+	};
+	ConsumeIfExpected(is_expected_func, error_message);
+}
+
+/// <summary>
+/// 現在のトークンが、変数の型として想定されるトークンの場合、現在のトークンを出力し、次のトークンに進める。
+/// </summary>
+/// <param name="error_message"></param>
+void CompilationEngine::ConsumeIfVarType(std::string_view error_message)
+{
+	auto is_expected_func = [](const IJackTokenizer& tokenizer) {
+		if (tokenizer.GetCurrentTokenType() == TokenType::KEYWORD && (tokenizer.GetCurrentKeywordType() == KeywordType::INT ||
+			tokenizer.GetCurrentKeywordType() == KeywordType::CHAR ||	tokenizer.GetCurrentKeywordType() == KeywordType::BOOLEAN))
+			{
+				return true;
+			}
+		// intなどのプリミティブ型はキーワードだが、クラス型はIdentifier
+		// 二つをまとめて条件式を書くと長くなり、()のくくりも複雑になるので、Identifierの条件は別に書く
+		return tokenizer.GetCurrentTokenType() == TokenType::IDENTIFIER;
+	};
+	ConsumeIfExpected(is_expected_func, error_message);
+}
+
+/// <summary>
+/// 現在のトークンが、戻り値の型として想定されるトークンの場合、現在のトークンを出力し、次のトークンに進める。
+/// </summary>
+/// <param name="error_message"></param>
+void CompilationEngine::ConsumeIfReturnType(std::string_view error_message)
+{
+	auto is_expected_func = [](const IJackTokenizer& tokenizer) {
+		if (tokenizer.GetCurrentTokenType() == TokenType::KEYWORD && (tokenizer.GetCurrentKeywordType() == KeywordType::INT ||
+				tokenizer.GetCurrentKeywordType() == KeywordType::CHAR || tokenizer.GetCurrentKeywordType() == KeywordType::BOOLEAN ||
+				tokenizer.GetCurrentKeywordType() == KeywordType::VOID))//変数のの型+voidのキーワードも許容する
+		{
+			return true;
+		}
+		return tokenizer.GetCurrentTokenType() == TokenType::IDENTIFIER;
+	};
+	ConsumeIfExpected(is_expected_func, error_message);
+}
+
+void CompilationEngine::ConsumeIfExpected(IsExpectedFunc is_expected_func, std::string_view error_message)
+{
+	if (is_expected_func(tokenizer_))
+	{
+		WriteCurrentToken();
+		tokenizer_.ReadNextToken();
+	}
+	else
+	{
+		throw std::runtime_error(error_message.data());
+	}
 }
 
 void CompilationEngine::WriteCurrentToken()
@@ -208,4 +312,5 @@ void CompilationEngine::WriteBlockEndTag(const std::string_view tag_name)
 {
 	output_stream_ << '</' << tag_name << '>' << std::endl;
 }
+
 
