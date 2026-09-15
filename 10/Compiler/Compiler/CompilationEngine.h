@@ -4,6 +4,8 @@
 #include <initializer_list>
 #include <string_view>
 #include <functional>
+#include "KeywordType.h"
+#include "TokenType.h"
 
 class IJackTokenizer;
 class CompilationEngine

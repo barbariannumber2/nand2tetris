@@ -62,10 +62,10 @@ std::vector<std::filesystem::path> JackAnalyzer::CollectTargetFiles(const std::f
 
 std::filesystem::path JackAnalyzer::MakeOutputPath(const std::filesystem::path& input)
 {
+	std::filesystem::path stem = input.stem();
+	stem += 'T';
+	stem += OUTPUT_FILE_EXTENSION;
 	std::filesystem::path output = input;
-	output.replace_extension(OUTPUT_FILE_EXTENSION);
-	std::filesystem::path filename = input.filename();
-	filename += 'T';
-	output.replace_filename(filename);
+	output.replace_filename(stem);
 	return output;
 }

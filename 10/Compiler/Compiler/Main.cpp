@@ -16,6 +16,7 @@ int main(int argc, char* argv[])
 	try 
 	{
 		std::unique_ptr<JackAnalyzer> analyzer = std::make_unique<JackAnalyzer>(std::filesystem::path(argv[1]));
+		analyzer->Compile();
 	}
 	catch (const std::exception& e)
 	{

@@ -1,17 +1,23 @@
 ﻿#include "CompilationEngine.h"
 #include "IJackTokenizer.h"
-#include "KeywordType.h"
-#include "TokenType.h"
+
 #include <unordered_map>
+#include <unordered_set>
 
 namespace 
 {
 	const std::unordered_map<TokenType, std::string_view> TOKEN_TYPE_TAG_NAME = {
-	{ TokenType::KEYWORD, "keyword" },
-	{ TokenType::SYMBOL, "symbol" },
-	{ TokenType::IDENTIFIER, "identifier" },
-	{ TokenType::INT_CONST, "integerConstant" },
-	{ TokenType::STRING_CONST, "stringConstant" }//書籍の記載ではstringConstantのsが大文字になっているが、xmlのタグ名は小文字だった
+		{ TokenType::KEYWORD, "keyword" },
+		{ TokenType::SYMBOL, "symbol" },
+		{ TokenType::IDENTIFIER, "identifier" },
+		{ TokenType::INT_CONST, "integerConstant" },
+		{ TokenType::STRING_CONST, "stringConstant" }//書籍の記載ではstringConstantのsが大文字になっているが、xmlのタグ名は小文字だった
+	};
+
+	const std::unordered_set <std::string_view> OPERATOR_SYMBOLS = { "+", "-", "*", "/", "&", "|", "<", ">", "=" };
+	const std::unordered_set <KeywordType> KEYWORD_CONSTANTS = { 
+		KeywordType::TRUE, KeywordType::FALSE, 
+		KeywordType::NULL_KEYWORD, KeywordType::THIS
 	};
 }
 
@@ -94,7 +100,7 @@ void CompilationEngine::CompileSubroutine()
 	tokenizer_.ReadNextToken();
 	ConsumeIfReturnType("subroutineの戻り値の型が正しく設定されていません");
 	ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineの名前が正しく設定されていません");
-	ConsumeExpectedSymbol("(", "subroutineの名前の次にパラメータリストの'('が見つかりませんません");
+	ConsumeExpectedSymbol("(", "subroutineの名前の次にパラメータリストの'('が見つかりません");
 	CompileParameterList();
 	ConsumeExpectedSymbol(")", "subroutineのパラメータリストを閉じる')'が見つかりません");
 	CompileSubroutineBody();
@@ -103,7 +109,25 @@ void CompilationEngine::CompileSubroutine()
 }
 
 void CompilationEngine::CompileParameterList()
-{}
+{
+	WriteBlockStartTag("parameterList");
+	if (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == ")")
+	{
+		WriteBlockEndTag("parameterList");
+		return;
+	}
+
+	ConsumeIfVarType("parameterListの型が正しく設定されていません");
+	ConsumeExpectedToken({ TokenType::IDENTIFIER }, "parameterListの変数名が正しく設定されていません");
+	while (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == ",")
+	{
+		WriteCurrentToken();
+		tokenizer_.ReadNextToken();
+		ConsumeIfVarType("parameterListの型が正しく設定されていません");
+		ConsumeExpectedToken({ TokenType::IDENTIFIER }, "parameterListの変数名が正しく設定されていません");
+	}
+	WriteBlockEndTag("parameterList");
+}
 
 void CompilationEngine::CompileSubroutineBody()
 {
@@ -115,34 +139,235 @@ void CompilationEngine::CompileSubroutineBody()
 }
 
 void CompilationEngine::CompileVarDec()
-{}
+{
+	if (tokenizer_.GetCurrentTokenType() != TokenType::KEYWORD|| tokenizer_.GetCurrentKeywordType() != KeywordType::VAR)
+	{
+		return;
+	}
+	WriteBlockStartTag("varDec");
+	WriteCurrentToken();
+	ConsumeIfVarType("varDecの型が正しく設定されていません");
+	ConsumeExpectedToken({ TokenType::IDENTIFIER }, "varDecの変数名が正しく設定されていません");
+	while (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == ",")
+	{
+		WriteCurrentToken();
+		tokenizer_.ReadNextToken();
+		ConsumeExpectedToken({ TokenType::IDENTIFIER }, "varDecの連続した変数定義が正しい構造になっていません");
+	}
+	ConsumeExpectedSymbol(";", "varDecの最後が';'になっていません");
+	WriteBlockEndTag("varDec");
+	CompileVarDec();//再帰的に呼び出して、連続するvarDecを処理する
+}
 
 void CompilationEngine::CompileStatements()
-{}
+{
+	WriteBlockStartTag("statements");
+	while (tokenizer_.GetCurrentTokenType() == TokenType::KEYWORD)
+	{
+		switch (tokenizer_.GetCurrentKeywordType())
+		{
+		case KeywordType::LET:
+			CompileLet();
+			break;
+		case KeywordType::IF:
+			CompileIf();
+			break;
+		case KeywordType::WHILE:
+			CompileWhile();
+			break;
+		case KeywordType::DO:
+			CompileDo();
+			break;
+		case KeywordType::RETURN:
+			CompileReturn();
+			break;
+		default:
+			WriteBlockEndTag("statements");
+			return;
+		}
+	}
+	WriteBlockEndTag("statements");
+}
 
 void CompilationEngine::CompileLet()
-{}
+{
+	//事前にCompileStatementsでLETキーワードが来ているのは確認している前提
+	WriteBlockStartTag("letStatement");
+	WriteCurrentToken();
+	tokenizer_.ReadNextToken();
+	ConsumeExpectedToken({ TokenType::IDENTIFIER }, "letStatementの変数名が正しく設定されていません");
+	if (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == "[")
+	{
+		WriteCurrentToken();
+		tokenizer_.ReadNextToken();
+		CompileExpression();
+		ConsumeExpectedSymbol("]", "letStatementで配列のインデックス指定が']'で閉じられていません");
+	}
+	ConsumeExpectedSymbol("=", "letStatementに'='が正しく設定されていません");
+	CompileExpression();
+	ConsumeExpectedSymbol(";", "letStatementの最後が';'になっていません");
+	WriteBlockEndTag("letStatement");
+}
 
 void CompilationEngine::CompileIf()
-{}
+{
+	WriteBlockStartTag("ifStatement");
+	WriteCurrentToken();
+	tokenizer_.ReadNextToken();
+	ConsumeExpectedSymbol("(", "ifStatementの条件式を括る'('が見つかりません");
+	CompileExpression();
+	ConsumeExpectedSymbol(")", "ifStatementの条件式を括る')'が見つかりません");
+	ConsumeExpectedSymbol("{", "ifStatementの条件式の次が'{'になっていません");
+	CompileStatements();
+	ConsumeExpectedSymbol("}", "ifStatementで条件式がtrueだった時の処理を閉じる'}'が見つかりません");
+	if (tokenizer_.GetCurrentTokenType() == TokenType::KEYWORD && tokenizer_.GetCurrentKeywordType() == KeywordType::ELSE)
+	{
+		WriteCurrentToken();
+		tokenizer_.ReadNextToken();
+		ConsumeExpectedSymbol("{", "ifStatementのelseの次が'{'になっていません");
+		CompileStatements();
+		ConsumeExpectedSymbol("}", "ifStatementでelseだった時の処理を閉じる'}'が見つかりません");
+	}
+	WriteBlockEndTag("ifStatement");
+}
 
 void CompilationEngine::CompileWhile()
-{}
+{
+	WriteBlockStartTag("whileStatement");
+	WriteCurrentToken();
+	tokenizer_.ReadNextToken();
+	ConsumeExpectedSymbol("(", "whileStatementの条件式を括る'('が見つかりません");
+	CompileExpression();
+	ConsumeExpectedSymbol(")", "whileStatementの条件式を括る')'が見つかりません");
+	ConsumeExpectedSymbol("{", "whileStatementの条件式の次が'{'になっていません");
+	CompileStatements();
+	ConsumeExpectedSymbol("}", "whileStatementの繰り返し処理を閉じる'}'が見つかりません");
+	WriteBlockEndTag("whileStatement");
+}
 
 void CompilationEngine::CompileDo()
-{}
+{
+	WriteBlockStartTag("doStatement");
+	WriteCurrentToken();
+	tokenizer_.ReadNextToken();
+	CompileExpression();
+	ConsumeExpectedSymbol(";", "doStatementの最後が';'になっていません");
+	WriteBlockEndTag("doStatement");
+}
 
 void CompilationEngine::CompileReturn()
-{}
+{
+	WriteBlockStartTag("returnStatement");
+	WriteCurrentToken();
+	tokenizer_.ReadNextToken();
+	if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL || tokenizer_.GetCurrentSymbol() != ";")
+	{
+		CompileExpression();
+	}
+	ConsumeExpectedSymbol(";", "returnStatementの最後が';'になっていません");
+	WriteBlockEndTag("returnStatement");
+}
 
 void CompilationEngine::CompileExpression()
-{}
+{
+	WriteBlockStartTag("expression");
+	CompileTerm();
+	while (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && OPERATOR_SYMBOLS.contains(tokenizer_.GetCurrentSymbol()))
+	{
+		WriteCurrentToken();
+		tokenizer_.ReadNextToken();
+		CompileTerm();
+	}
+	WriteBlockEndTag("expression");
+}
 
 void CompilationEngine::CompileTerm()
-{}
+{
+	WriteBlockStartTag("term");
+	switch (tokenizer_.GetCurrentTokenType())
+	{
+	case TokenType::INT_CONST:
+	case TokenType::STRING_CONST:
+		WriteCurrentToken();
+		tokenizer_.ReadNextToken();
+		break;
+	case TokenType::KEYWORD:
+		if (KEYWORD_CONSTANTS.contains(tokenizer_.GetCurrentKeywordType()))
+		{
+			WriteCurrentToken();
+			tokenizer_.ReadNextToken();
+		}
+		break;
+	case TokenType::SYMBOL:
+		if (tokenizer_.GetCurrentSymbol() == "-" || tokenizer_.GetCurrentSymbol() == "~")
+		{
+			WriteCurrentToken();
+			tokenizer_.ReadNextToken();
+			CompileTerm();
+		}
+		else
+		{
+			ConsumeExpectedSymbol("(", "termの構文が'('以外のシンボルで始まっています");
+			WriteCurrentToken();
+			tokenizer_.ReadNextToken();
+			CompileExpression();
+			ConsumeExpectedSymbol(")", "termでexpressionを囲む')'が見つかりません");
+		}
+		break;
+	case TokenType::IDENTIFIER:
+		WriteCurrentToken();//varName || varName[] || subroutineCall
+		tokenizer_.ReadNextToken();
+		if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL)
+		{
+			break;//varName単体の場合ここで終了
+		}
+		if (tokenizer_.GetCurrentSymbol() == "[")//配列の場合はここで処理して終わり
+		{
+			WriteCurrentToken();
+			tokenizer_.ReadNextToken();
+			CompileExpression();
+			ConsumeExpectedSymbol("]", "termで配列のインデックス指定が']'で閉じられていません");
+			break;
+		}
+		//ここまで来たらsubroutineCall
+		if (tokenizer_.GetCurrentSymbol() == ".")//.がある場合は(expression)より先に . subroutineNameの構造を処理
+		{
+			WriteCurrentToken();
+			tokenizer_.ReadNextToken();
+			ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません");
+		}
+		if (tokenizer_.GetCurrentSymbol() == "(")//サブルーチンの(expression)の部分
+		{
+			WriteCurrentToken();
+			tokenizer_.ReadNextToken();
+			CompileExpressionList();
+			ConsumeExpectedSymbol(")", "subroutineCallのExpressionListの次にあるべき')'が見つかりません");
+			break;
+		}
+		break;
+	default:
+		break;
+	}
+
+	
+	WriteBlockEndTag("term");
+}
 
 std::size_t CompilationEngine::CompileExpressionList()
 {
+	WriteBlockStartTag("expressionList");
+	if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL || tokenizer_.GetCurrentSymbol() != ")")
+	{
+		CompileExpression();
+
+		while (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == ",")
+		{
+			WriteCurrentToken();
+			tokenizer_.ReadNextToken();
+			CompileExpression();
+		}
+	}
+	WriteBlockEndTag("expressionList");
 	return 0;
 }
 void CompilationEngine::close()
@@ -269,22 +494,24 @@ void CompilationEngine::WriteCurrentToken()
 		output_stream_ << tokenizer_.GetCurrentKeywordString();
 		break;
 	case TokenType::SYMBOL:
-		std::string_view symbol = tokenizer_.GetCurrentSymbol();
-		if (symbol == "<")
 		{
-			output_stream_ << "&lt;";
-		}
-		else if (symbol == ">")
-		{
-			output_stream_ << "&gt;";
-		}
-		else if (symbol == "&")
-		{
-			output_stream_ << "&amp;";
-		}
-		else
-		{
-			output_stream_ << symbol;
+			std::string_view symbol = tokenizer_.GetCurrentSymbol();
+			if (symbol == "<")
+			{
+				output_stream_ << "&lt;";
+			}
+			else if (symbol == ">")
+			{
+				output_stream_ << "&gt;";
+			}
+			else if (symbol == "&")
+			{
+				output_stream_ << "&amp;";
+			}
+			else
+			{
+				output_stream_ << symbol;
+			}
 		}
 		break;
 	case TokenType::IDENTIFIER:
