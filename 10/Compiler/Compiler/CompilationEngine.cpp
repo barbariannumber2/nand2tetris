@@ -135,6 +135,7 @@ void CompilationEngine::CompileSubroutineBody()
 	ConsumeExpectedSymbol("{", "subroutineBodyの始まりが'{'になっていません");
 	CompileVarDec();
 	CompileStatements();
+	ConsumeExpectedSymbol("}", "subroutineBodyを閉じる'{'が正しい位置に設定されていません");
 	WriteBlockEndTag("subroutineBody");
 }
 
@@ -146,6 +147,7 @@ void CompilationEngine::CompileVarDec()
 	}
 	WriteBlockStartTag("varDec");
 	WriteCurrentToken();
+	tokenizer_.ReadNextToken();
 	ConsumeIfVarType("varDecの型が正しく設定されていません");
 	ConsumeExpectedToken({ TokenType::IDENTIFIER }, "varDecの変数名が正しく設定されていません");
 	while (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == ",")
@@ -487,7 +489,7 @@ void CompilationEngine::ConsumeIfExpected(IsExpectedFunc is_expected_func, std::
 void CompilationEngine::WriteCurrentToken()
 {
 	std::string_view token_tag = TOKEN_TYPE_TAG_NAME.at(tokenizer_.GetCurrentTokenType());
-	output_stream_ << '<' << token_tag << '> ';
+	output_stream_ << "'< " << token_tag << " > ";
 	switch (tokenizer_.GetCurrentTokenType())
 	{
 	case TokenType::KEYWORD:
@@ -527,7 +529,7 @@ void CompilationEngine::WriteCurrentToken()
 		break;
 	}
 
-	output_stream_ << ' </' << token_tag << '>' << std::endl;
+	output_stream_ << " < / " << token_tag << " > " << std::endl;
 }
 
 void CompilationEngine::WriteBlockStartTag(const std::string_view tag_name	)
