@@ -62,10 +62,15 @@ std::vector<std::filesystem::path> JackAnalyzer::CollectTargetFiles(const std::f
 
 std::filesystem::path JackAnalyzer::MakeOutputPath(const std::filesystem::path& input)
 {
-	std::filesystem::path stem = input.stem();
+	//○○T.xmlはトークナイザ単体の確認用ファイル
+	/*std::filesystem::path stem = input.stem();
 	stem += 'T';
 	stem += OUTPUT_FILE_EXTENSION;
 	std::filesystem::path output = input;
-	output.replace_filename(stem);
+	output.replace_filename(stem);*/
+
+	//最終結果は普通に○○.xml
+	std::filesystem::path output = input;
+	output.replace_extension(OUTPUT_FILE_EXTENSION);
 	return output;
 }
