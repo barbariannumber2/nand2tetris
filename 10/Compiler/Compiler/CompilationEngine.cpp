@@ -489,7 +489,7 @@ void CompilationEngine::ConsumeIfExpected(IsExpectedFunc is_expected_func, std::
 void CompilationEngine::WriteCurrentToken()
 {
 	std::string_view token_tag = TOKEN_TYPE_TAG_NAME.at(tokenizer_.GetCurrentTokenType());
-	output_stream_ << "'< " << token_tag << " > ";
+	output_stream_ << "<" << token_tag << "> ";
 	switch (tokenizer_.GetCurrentTokenType())
 	{
 	case TokenType::KEYWORD:
@@ -529,7 +529,7 @@ void CompilationEngine::WriteCurrentToken()
 		break;
 	}
 
-	output_stream_ << " < / " << token_tag << " > " << std::endl;
+	output_stream_ << " </" << token_tag << ">" << std::endl;
 }
 
 void CompilationEngine::WriteBlockStartTag(const std::string_view tag_name	)
