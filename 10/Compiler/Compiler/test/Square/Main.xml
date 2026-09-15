@@ -44,8 +44,6 @@
 </letStatement>
 <doStatement>
 <keyword> do </keyword>
-<expression>
-<term>
 <identifier> game </identifier>
 <symbol> . </symbol>
 <identifier> run </identifier>
@@ -53,14 +51,10 @@
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
-</term>
-</expression>
 <symbol> ; </symbol>
 </doStatement>
 <doStatement>
 <keyword> do </keyword>
-<expression>
-<term>
 <identifier> game </identifier>
 <symbol> . </symbol>
 <identifier> dispose </identifier>
@@ -68,8 +62,6 @@
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
-</term>
-</expression>
 <symbol> ; </symbol>
 </doStatement>
 <returnStatement>
@@ -185,10 +177,12 @@
 <symbol> * </symbol>
 <term>
 <symbol> ( </symbol>
-<symbol> - </symbol>
 <expression>
 <term>
+<symbol> - </symbol>
+<term>
 <identifier> j </identifier>
+</term>
 </term>
 </expression>
 <symbol> ) </symbol>
@@ -207,10 +201,12 @@
 <symbol> / </symbol>
 <term>
 <symbol> ( </symbol>
-<symbol> - </symbol>
 <expression>
 <term>
+<symbol> - </symbol>
+<term>
 <integerConstant> 2 </integerConstant>
+</term>
 </term>
 </expression>
 <symbol> ) </symbol>

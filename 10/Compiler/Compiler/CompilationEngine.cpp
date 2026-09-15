@@ -213,6 +213,7 @@ void CompilationEngine::CompileLet()
 
 void CompilationEngine::CompileIf()
 {
+	//事前にCompileStatementsでIFキーワードが来ているのは確認している前提
 	WriteBlockStartTag("ifStatement");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
@@ -235,6 +236,7 @@ void CompilationEngine::CompileIf()
 
 void CompilationEngine::CompileWhile()
 {
+	//事前にCompileStatementsでWHILEキーワードが来ているのは確認している前提
 	WriteBlockStartTag("whileStatement");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
@@ -249,16 +251,34 @@ void CompilationEngine::CompileWhile()
 
 void CompilationEngine::CompileDo()
 {
+	//事前にCompileStatementsでDOキーワードが来ているのは確認している前提
 	WriteBlockStartTag("doStatement");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
-	CompileExpression();//書籍注釈の「xmlタグ除去で調整が必要かも」に該当して層な場面が確認できている
+	//CompileExpression();//書籍注釈の「xmlタグ除去で調整が必要かも」に該当して層な場面が確認できているので
+	//xmlテストの間だけサブルーチンの処理をここにほぼコピペで持ってくる 比較の邪魔
+	ConsumeExpectedToken({ TokenType::IDENTIFIER },"サブルーチン呼び出しの先頭にidentifierが必要です");
+	if (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == ".")//.がある場合は(expression)より先に . subroutineNameの構造を処理
+	{
+		WriteCurrentToken();
+		tokenizer_.ReadNextToken();
+		ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません");
+	}
+	if (tokenizer_.GetCurrentSymbol() == "(")//サブルーチンの(expression)の部分
+	{
+		WriteCurrentToken();
+		tokenizer_.ReadNextToken();
+		CompileExpressionList();
+		ConsumeExpectedSymbol(")", "subroutineCallのExpressionListの次にあるべき')'が見つかりません");
+	}
+	////////
 	ConsumeExpectedSymbol(";", "doStatementの最後が';'になっていません");
 	WriteBlockEndTag("doStatement");
 }
 
 void CompilationEngine::CompileReturn()
 {
+	//事前にCompileStatementsでRETURNキーワードが来ているのは確認している前提
 	WriteBlockStartTag("returnStatement");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
@@ -310,8 +330,6 @@ void CompilationEngine::CompileTerm()
 		else
 		{
 			ConsumeExpectedSymbol("(", "termの構文が'('以外のシンボルで始まっています");
-			WriteCurrentToken();
-			tokenizer_.ReadNextToken();
 			CompileExpression();
 			ConsumeExpectedSymbol(")", "termでexpressionを囲む')'が見つかりません");
 		}
