@@ -252,7 +252,7 @@ void CompilationEngine::CompileDo()
 	WriteBlockStartTag("doStatement");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
-	CompileExpression();
+	CompileExpression();//書籍注釈の「xmlタグ除去で調整が必要かも」に該当して層な場面が確認できている
 	ConsumeExpectedSymbol(";", "doStatementの最後が';'になっていません");
 	WriteBlockEndTag("doStatement");
 }
@@ -534,12 +534,12 @@ void CompilationEngine::WriteCurrentToken()
 
 void CompilationEngine::WriteBlockStartTag(const std::string_view tag_name	)
 {
-	output_stream_ << '<' << tag_name << '>' << std::endl;
+	output_stream_ << "<" << tag_name << ">" << std::endl;
 }
 
 void CompilationEngine::WriteBlockEndTag(const std::string_view tag_name)
 {
-	output_stream_ << '</' << tag_name << '>' << std::endl;
+	output_stream_ << "</" << tag_name << ">" << std::endl;
 }
 
 
