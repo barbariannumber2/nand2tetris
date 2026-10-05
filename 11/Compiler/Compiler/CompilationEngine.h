@@ -4,6 +4,7 @@
 #include <initializer_list>
 #include <string_view>
 #include <functional>
+#include "SymbolTable.h"
 #include "KeywordType.h"
 #include "TokenType.h"
 
@@ -48,8 +49,14 @@ private:
 	void WriteBlockStartTag(const std::string_view tag_name);
 	void WriteBlockEndTag(const std::string_view tag_name);
 	
+	//11章、ステージ1のシンボルテーブル実装に伴うXML出力の追加
+	void WriteSymbolTableData(std::string_view name,bool usage,SymbolTable& symbol_table);
+	void WriteClassIdentifierData(std::string_view name);
+	void WriteSubroutineIdentifierData(std::string_view name);
 private:
 	std::ofstream output_stream_;
 	IJackTokenizer& tokenizer_;
+	SymbolTable class_symbol_table_;
+	SymbolTable	subroutine_symbol_table_;
 };
 

@@ -1,23 +1,45 @@
 <class>
 <keyword> class </keyword>
-<identifier> SquareGame </identifier>
+<identifierData>
+name:SquareGame
+category:class
+</identifierData>
 <symbol> { </symbol>
 <classVarDec>
 <keyword> field </keyword>
-<identifier> Square </identifier>
-<identifier> square </identifier>
+<identifierData>
+name:Square
+category:class
+</identifierData>
+<identifierData>
+name:square
+category:field
+index:0
+usage:define
+</identifierData>
 <symbol> ; </symbol>
 </classVarDec>
 <classVarDec>
 <keyword> field </keyword>
 <keyword> int </keyword>
-<identifier> direction </identifier>
+<identifierData>
+name:direction
+category:field
+index:1
+usage:define
+</identifierData>
 <symbol> ; </symbol>
 </classVarDec>
 <subroutineDec>
 <keyword> constructor </keyword>
-<identifier> SquareGame </identifier>
-<identifier> new </identifier>
+<identifierData>
+name:SquareGame
+category:class
+</identifierData>
+<identifierData>
+name:new
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -27,13 +49,24 @@
 <statements>
 <letStatement>
 <keyword> let </keyword>
-<identifier> square </identifier>
+<identifierData>
+name:square
+category:field
+index:0
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
-<identifier> Square </identifier>
+<identifierData>
+name:Square
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> new </identifier>
+<identifierData>
+name:new
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
@@ -61,7 +94,12 @@
 </letStatement>
 <letStatement>
 <keyword> let </keyword>
-<identifier> direction </identifier>
+<identifierData>
+name:direction
+category:field
+index:1
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
@@ -86,7 +124,10 @@
 <subroutineDec>
 <keyword> method </keyword>
 <keyword> void </keyword>
-<identifier> dispose </identifier>
+<identifierData>
+name:dispose
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -96,20 +137,40 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> square </identifier>
+<expression>
+<term>
+<identifierData>
+name:square
+category:field
+index:0
+usage:use
+</identifierData>
 <symbol> . </symbol>
-<identifier> dispose </identifier>
+<identifierData>
+name:dispose
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Memory </identifier>
+<expression>
+<term>
+<identifierData>
+name:Memory
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> deAlloc </identifier>
+<identifierData>
+name:deAlloc
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
@@ -119,6 +180,8 @@
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <returnStatement>
@@ -132,7 +195,10 @@
 <subroutineDec>
 <keyword> method </keyword>
 <keyword> void </keyword>
-<identifier> moveSquare </identifier>
+<identifierData>
+name:moveSquare
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -145,7 +211,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> direction </identifier>
+<identifierData>
+name:direction
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 <symbol> = </symbol>
 <term>
@@ -157,13 +228,25 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> square </identifier>
+<expression>
+<term>
+<identifierData>
+name:square
+category:field
+index:0
+usage:use
+</identifierData>
 <symbol> . </symbol>
-<identifier> moveUp </identifier>
+<identifierData>
+name:moveUp
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>
@@ -174,7 +257,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> direction </identifier>
+<identifierData>
+name:direction
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 <symbol> = </symbol>
 <term>
@@ -186,13 +274,25 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> square </identifier>
+<expression>
+<term>
+<identifierData>
+name:square
+category:field
+index:0
+usage:use
+</identifierData>
 <symbol> . </symbol>
-<identifier> moveDown </identifier>
+<identifierData>
+name:moveDown
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>
@@ -203,7 +303,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> direction </identifier>
+<identifierData>
+name:direction
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 <symbol> = </symbol>
 <term>
@@ -215,13 +320,25 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> square </identifier>
+<expression>
+<term>
+<identifierData>
+name:square
+category:field
+index:0
+usage:use
+</identifierData>
 <symbol> . </symbol>
-<identifier> moveLeft </identifier>
+<identifierData>
+name:moveLeft
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>
@@ -232,7 +349,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> direction </identifier>
+<identifierData>
+name:direction
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 <symbol> = </symbol>
 <term>
@@ -244,13 +366,25 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> square </identifier>
+<expression>
+<term>
+<identifierData>
+name:square
+category:field
+index:0
+usage:use
+</identifierData>
 <symbol> . </symbol>
-<identifier> moveRight </identifier>
+<identifierData>
+name:moveRight
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>
@@ -258,9 +392,17 @@
 </ifStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Sys </identifier>
+<expression>
+<term>
+<identifierData>
+name:Sys
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> wait </identifier>
+<identifierData>
+name:wait
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
@@ -270,6 +412,8 @@
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <returnStatement>
@@ -283,7 +427,10 @@
 <subroutineDec>
 <keyword> method </keyword>
 <keyword> void </keyword>
-<identifier> run </identifier>
+<identifierData>
+name:run
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -293,19 +440,34 @@
 <varDec>
 <keyword> var </keyword>
 <keyword> char </keyword>
-<identifier> key </identifier>
+<identifierData>
+name:key
+category:var
+index:0
+usage:define
+</identifierData>
 <symbol> ; </symbol>
 </varDec>
 <varDec>
 <keyword> var </keyword>
 <keyword> boolean </keyword>
-<identifier> exit </identifier>
+<identifierData>
+name:exit
+category:var
+index:1
+usage:define
+</identifierData>
 <symbol> ; </symbol>
 </varDec>
 <statements>
 <letStatement>
 <keyword> let </keyword>
-<identifier> exit </identifier>
+<identifierData>
+name:exit
+category:var
+index:1
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
@@ -321,7 +483,12 @@
 <term>
 <symbol> ~ </symbol>
 <term>
-<identifier> exit </identifier>
+<identifierData>
+name:exit
+category:var
+index:1
+usage:use
+</identifierData>
 </term>
 </term>
 </expression>
@@ -333,7 +500,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> key </identifier>
+<identifierData>
+name:key
+category:var
+index:0
+usage:use
+</identifierData>
 </term>
 <symbol> = </symbol>
 <term>
@@ -345,13 +517,24 @@
 <statements>
 <letStatement>
 <keyword> let </keyword>
-<identifier> key </identifier>
+<identifierData>
+name:key
+category:var
+index:0
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
-<identifier> Keyboard </identifier>
+<identifierData>
+name:Keyboard
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> keyPressed </identifier>
+<identifierData>
+name:keyPressed
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
@@ -362,11 +545,18 @@
 </letStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> moveSquare </identifier>
+<expression>
+<term>
+<identifierData>
+name:moveSquare
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>
@@ -377,7 +567,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> key </identifier>
+<identifierData>
+name:key
+category:var
+index:0
+usage:use
+</identifierData>
 </term>
 <symbol> = </symbol>
 <term>
@@ -389,7 +584,12 @@
 <statements>
 <letStatement>
 <keyword> let </keyword>
-<identifier> exit </identifier>
+<identifierData>
+name:exit
+category:var
+index:1
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
@@ -406,7 +606,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> key </identifier>
+<identifierData>
+name:key
+category:var
+index:0
+usage:use
+</identifierData>
 </term>
 <symbol> = </symbol>
 <term>
@@ -418,13 +623,25 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> square </identifier>
+<expression>
+<term>
+<identifierData>
+name:square
+category:field
+index:0
+usage:use
+</identifierData>
 <symbol> . </symbol>
-<identifier> decSize </identifier>
+<identifierData>
+name:decSize
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>
@@ -435,7 +652,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> key </identifier>
+<identifierData>
+name:key
+category:var
+index:0
+usage:use
+</identifierData>
 </term>
 <symbol> = </symbol>
 <term>
@@ -447,13 +669,25 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> square </identifier>
+<expression>
+<term>
+<identifierData>
+name:square
+category:field
+index:0
+usage:use
+</identifierData>
 <symbol> . </symbol>
-<identifier> incSize </identifier>
+<identifierData>
+name:incSize
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>
@@ -464,7 +698,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> key </identifier>
+<identifierData>
+name:key
+category:var
+index:0
+usage:use
+</identifierData>
 </term>
 <symbol> = </symbol>
 <term>
@@ -476,7 +715,12 @@
 <statements>
 <letStatement>
 <keyword> let </keyword>
-<identifier> direction </identifier>
+<identifierData>
+name:direction
+category:field
+index:1
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
@@ -493,7 +737,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> key </identifier>
+<identifierData>
+name:key
+category:var
+index:0
+usage:use
+</identifierData>
 </term>
 <symbol> = </symbol>
 <term>
@@ -505,7 +754,12 @@
 <statements>
 <letStatement>
 <keyword> let </keyword>
-<identifier> direction </identifier>
+<identifierData>
+name:direction
+category:field
+index:1
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
@@ -522,7 +776,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> key </identifier>
+<identifierData>
+name:key
+category:var
+index:0
+usage:use
+</identifierData>
 </term>
 <symbol> = </symbol>
 <term>
@@ -534,7 +793,12 @@
 <statements>
 <letStatement>
 <keyword> let </keyword>
-<identifier> direction </identifier>
+<identifierData>
+name:direction
+category:field
+index:1
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
@@ -551,7 +815,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> key </identifier>
+<identifierData>
+name:key
+category:var
+index:0
+usage:use
+</identifierData>
 </term>
 <symbol> = </symbol>
 <term>
@@ -563,7 +832,12 @@
 <statements>
 <letStatement>
 <keyword> let </keyword>
-<identifier> direction </identifier>
+<identifierData>
+name:direction
+category:field
+index:1
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
@@ -585,7 +859,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> key </identifier>
+<identifierData>
+name:key
+category:var
+index:0
+usage:use
+</identifierData>
 </term>
 <symbol> = </symbol>
 <term>
@@ -601,13 +880,24 @@
 <statements>
 <letStatement>
 <keyword> let </keyword>
-<identifier> key </identifier>
+<identifierData>
+name:key
+category:var
+index:0
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
-<identifier> Keyboard </identifier>
+<identifierData>
+name:Keyboard
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> keyPressed </identifier>
+<identifierData>
+name:keyPressed
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
@@ -618,11 +908,18 @@
 </letStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> moveSquare </identifier>
+<expression>
+<term>
+<identifierData>
+name:moveSquare
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>

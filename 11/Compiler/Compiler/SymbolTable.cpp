@@ -1,4 +1,5 @@
 ﻿#include "SymbolTable.h"
+#include <stdexcept>
 
 SymbolTable::SymbolTable()
 	:index_map_()
@@ -23,24 +24,40 @@ void SymbolTable::Reset()
 }
 
 void SymbolTable::Define(std::string_view name, std::string_view type, SymbolKind kind)
-{}
+{
+	table_[name] = { type, kind, index_map_[kind] };
+	index_map_[kind]++;
+}
 
 std::size_t SymbolTable::VarCount(SymbolKind kind)
 {
-	return std::size_t();
+	return index_map_[kind];//indexの数=テーブルに追加された数
 }
 
 SymbolKind SymbolTable::KindOf(std::string_view name)
 {
-	return SymbolKind();
+	if (table_.contains(name)==false)
+	{
+		return SymbolKind::NONE;
+	}
+	
+	return std::get<1>(table_[name]);
 }
 
 std::string_view SymbolTable::TypeOf(std::string_view name)
 {
-	return std::string_view();
+	if (table_.contains(name)==false)
+	{
+		throw std::logic_error("SymbolTable::TypeOf: 不正なkeyへの参照が発生");
+	}
+	return std::get<0>(table_[name]);
 }
 
 std::size_t SymbolTable::IndexOf(std::string_view name)
 {
-	return std::size_t();
+	if (table_.contains(name)==false)
+	{
+		throw std::logic_error("SymbolTable::IndexOf: 不正なkeyへの参照が発生");
+	}
+	return std::get<2>(table_[name]);
 }

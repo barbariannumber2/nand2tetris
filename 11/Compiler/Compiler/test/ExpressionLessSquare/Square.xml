@@ -1,35 +1,74 @@
 <class>
 <keyword> class </keyword>
-<identifier> Square </identifier>
+<identifierData>
+name:Square
+category:class
+</identifierData>
 <symbol> { </symbol>
 <classVarDec>
 <keyword> field </keyword>
 <keyword> int </keyword>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:define
+</identifierData>
 <symbol> , </symbol>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:define
+</identifierData>
 <symbol> ; </symbol>
 </classVarDec>
 <classVarDec>
 <keyword> field </keyword>
 <keyword> int </keyword>
-<identifier> size </identifier>
+<identifierData>
+name:size
+category:field
+index:2
+usage:define
+</identifierData>
 <symbol> ; </symbol>
 </classVarDec>
 <subroutineDec>
 <keyword> constructor </keyword>
-<identifier> Square </identifier>
-<identifier> new </identifier>
+<identifierData>
+name:Square
+category:class
+</identifierData>
+<identifierData>
+name:new
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 <keyword> int </keyword>
-<identifier> Ax </identifier>
+<identifierData>
+name:Ax
+category:arg
+index:0
+usage:define
+</identifierData>
 <symbol> , </symbol>
 <keyword> int </keyword>
-<identifier> Ay </identifier>
+<identifierData>
+name:Ay
+category:arg
+index:1
+usage:define
+</identifierData>
 <symbol> , </symbol>
 <keyword> int </keyword>
-<identifier> Asize </identifier>
+<identifierData>
+name:Asize
+category:arg
+index:2
+usage:define
+</identifierData>
 </parameterList>
 <symbol> ) </symbol>
 <subroutineBody>
@@ -37,51 +76,93 @@
 <statements>
 <letStatement>
 <keyword> let </keyword>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
-<identifier> Ax </identifier>
+<identifierData>
+name:Ax
+category:arg
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ; </symbol>
 </letStatement>
 <letStatement>
 <keyword> let </keyword>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
-<identifier> Ay </identifier>
+<identifierData>
+name:Ay
+category:arg
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ; </symbol>
 </letStatement>
 <letStatement>
 <keyword> let </keyword>
-<identifier> size </identifier>
+<identifierData>
+name:size
+category:field
+index:2
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
-<identifier> Asize </identifier>
+<identifierData>
+name:Asize
+category:arg
+index:2
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ; </symbol>
 </letStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> draw </identifier>
+<expression>
+<term>
+<identifierData>
+name:draw
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <returnStatement>
 <keyword> return </keyword>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ; </symbol>
@@ -93,7 +174,10 @@
 <subroutineDec>
 <keyword> method </keyword>
 <keyword> void </keyword>
-<identifier> dispose </identifier>
+<identifierData>
+name:dispose
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -103,9 +187,17 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Memory </identifier>
+<expression>
+<term>
+<identifierData>
+name:Memory
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> deAlloc </identifier>
+<identifierData>
+name:deAlloc
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
@@ -115,6 +207,8 @@
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <returnStatement>
@@ -128,7 +222,10 @@
 <subroutineDec>
 <keyword> method </keyword>
 <keyword> void </keyword>
-<identifier> draw </identifier>
+<identifierData>
+name:draw
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -138,52 +235,97 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> setColor </identifier>
+<identifierData>
+name:setColor
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> drawRectangle </identifier>
+<identifierData>
+name:drawRectangle
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <returnStatement>
@@ -197,7 +339,10 @@
 <subroutineDec>
 <keyword> method </keyword>
 <keyword> void </keyword>
-<identifier> erase </identifier>
+<identifierData>
+name:erase
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -207,52 +352,97 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> setColor </identifier>
+<identifierData>
+name:setColor
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> drawRectangle </identifier>
+<identifierData>
+name:drawRectangle
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <returnStatement>
@@ -266,7 +456,10 @@
 <subroutineDec>
 <keyword> method </keyword>
 <keyword> void </keyword>
-<identifier> incSize </identifier>
+<identifierData>
+name:incSize
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -279,7 +472,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ) </symbol>
@@ -287,31 +485,55 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> erase </identifier>
+<expression>
+<term>
+<identifierData>
+name:erase
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <letStatement>
 <keyword> let </keyword>
-<identifier> size </identifier>
+<identifierData>
+name:size
+category:field
+index:2
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
-<identifier> size </identifier>
+<identifierData>
+name:size
+category:field
+index:2
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ; </symbol>
 </letStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> draw </identifier>
+<expression>
+<term>
+<identifierData>
+name:draw
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>
@@ -328,7 +550,10 @@
 <subroutineDec>
 <keyword> method </keyword>
 <keyword> void </keyword>
-<identifier> decSize </identifier>
+<identifierData>
+name:decSize
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -341,7 +566,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> size </identifier>
+<identifierData>
+name:size
+category:field
+index:2
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ) </symbol>
@@ -349,31 +579,55 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> erase </identifier>
+<expression>
+<term>
+<identifierData>
+name:erase
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <letStatement>
 <keyword> let </keyword>
-<identifier> size </identifier>
+<identifierData>
+name:size
+category:field
+index:2
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
-<identifier> size </identifier>
+<identifierData>
+name:size
+category:field
+index:2
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ; </symbol>
 </letStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> draw </identifier>
+<expression>
+<term>
+<identifierData>
+name:draw
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>
@@ -390,7 +644,10 @@
 <subroutineDec>
 <keyword> method </keyword>
 <keyword> void </keyword>
-<identifier> moveUp </identifier>
+<identifierData>
+name:moveUp
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -403,7 +660,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ) </symbol>
@@ -411,113 +673,213 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> setColor </identifier>
+<identifierData>
+name:setColor
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> drawRectangle </identifier>
+<identifierData>
+name:drawRectangle
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <letStatement>
 <keyword> let </keyword>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ; </symbol>
 </letStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> setColor </identifier>
+<identifierData>
+name:setColor
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> drawRectangle </identifier>
+<identifierData>
+name:drawRectangle
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>
@@ -534,7 +896,10 @@
 <subroutineDec>
 <keyword> method </keyword>
 <keyword> void </keyword>
-<identifier> moveDown </identifier>
+<identifierData>
+name:moveDown
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -547,7 +912,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ) </symbol>
@@ -555,113 +925,213 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> setColor </identifier>
+<identifierData>
+name:setColor
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> drawRectangle </identifier>
+<identifierData>
+name:drawRectangle
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <letStatement>
 <keyword> let </keyword>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ; </symbol>
 </letStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> setColor </identifier>
+<identifierData>
+name:setColor
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> drawRectangle </identifier>
+<identifierData>
+name:drawRectangle
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>
@@ -678,7 +1148,10 @@
 <subroutineDec>
 <keyword> method </keyword>
 <keyword> void </keyword>
-<identifier> moveLeft </identifier>
+<identifierData>
+name:moveLeft
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -691,7 +1164,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ) </symbol>
@@ -699,113 +1177,213 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> setColor </identifier>
+<identifierData>
+name:setColor
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> drawRectangle </identifier>
+<identifierData>
+name:drawRectangle
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <letStatement>
 <keyword> let </keyword>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ; </symbol>
 </letStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> setColor </identifier>
+<identifierData>
+name:setColor
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> drawRectangle </identifier>
+<identifierData>
+name:drawRectangle
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>
@@ -822,7 +1400,10 @@
 <subroutineDec>
 <keyword> method </keyword>
 <keyword> void </keyword>
-<identifier> moveRight </identifier>
+<identifierData>
+name:moveRight
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -835,7 +1416,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ) </symbol>
@@ -843,113 +1429,213 @@
 <statements>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> setColor </identifier>
+<identifierData>
+name:setColor
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> drawRectangle </identifier>
+<identifierData>
+name:drawRectangle
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <letStatement>
 <keyword> let </keyword>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ; </symbol>
 </letStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> setColor </identifier>
+<identifierData>
+name:setColor
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> Screen </identifier>
+<expression>
+<term>
+<identifierData>
+name:Screen
+category:class
+</identifierData>
 <symbol> . </symbol>
-<identifier> drawRectangle </identifier>
+<identifierData>
+name:drawRectangle
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> x </identifier>
+<identifierData>
+name:x
+category:field
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> , </symbol>
 <expression>
 <term>
-<identifier> y </identifier>
+<identifierData>
+name:y
+category:field
+index:1
+usage:use
+</identifierData>
 </term>
 </expression>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 </statements>

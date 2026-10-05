@@ -1,17 +1,28 @@
 <class>
 <keyword> class </keyword>
-<identifier> Main </identifier>
+<identifierData>
+name:Main
+category:class
+</identifierData>
 <symbol> { </symbol>
 <classVarDec>
 <keyword> static </keyword>
 <keyword> boolean </keyword>
-<identifier> test </identifier>
+<identifierData>
+name:test
+category:static
+index:0
+usage:define
+</identifierData>
 <symbol> ; </symbol>
 </classVarDec>
 <subroutineDec>
 <keyword> function </keyword>
 <keyword> void </keyword>
-<identifier> main </identifier>
+<identifierData>
+name:main
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -20,42 +31,84 @@
 <symbol> { </symbol>
 <varDec>
 <keyword> var </keyword>
-<identifier> SquareGame </identifier>
-<identifier> game </identifier>
+<identifierData>
+name:SquareGame
+category:class
+</identifierData>
+<identifierData>
+name:game
+category:var
+index:0
+usage:define
+</identifierData>
 <symbol> ; </symbol>
 </varDec>
 <statements>
 <letStatement>
 <keyword> let </keyword>
-<identifier> game </identifier>
+<identifierData>
+name:game
+category:var
+index:0
+usage:use
+</identifierData>
 <symbol> = </symbol>
 <expression>
 <term>
-<identifier> game </identifier>
+<identifierData>
+name:game
+category:var
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ; </symbol>
 </letStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> game </identifier>
+<expression>
+<term>
+<identifierData>
+name:game
+category:var
+index:0
+usage:use
+</identifierData>
 <symbol> . </symbol>
-<identifier> run </identifier>
+<identifierData>
+name:run
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <doStatement>
 <keyword> do </keyword>
-<identifier> game </identifier>
+<expression>
+<term>
+<identifierData>
+name:game
+category:var
+index:0
+usage:use
+</identifierData>
 <symbol> . </symbol>
-<identifier> dispose </identifier>
+<identifierData>
+name:dispose
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <expressionList>
 </expressionList>
 <symbol> ) </symbol>
+</term>
+</expression>
 <symbol> ; </symbol>
 </doStatement>
 <returnStatement>
@@ -69,7 +122,10 @@
 <subroutineDec>
 <keyword> function </keyword>
 <keyword> void </keyword>
-<identifier> more </identifier>
+<identifierData>
+name:more
+category:subroutine
+</identifierData>
 <symbol> ( </symbol>
 <parameterList>
 </parameterList>
@@ -79,7 +135,12 @@
 <varDec>
 <keyword> var </keyword>
 <keyword> boolean </keyword>
-<identifier> b </identifier>
+<identifierData>
+name:b
+category:var
+index:0
+usage:define
+</identifierData>
 <symbol> ; </symbol>
 </varDec>
 <statements>
@@ -88,7 +149,12 @@
 <symbol> ( </symbol>
 <expression>
 <term>
-<identifier> b </identifier>
+<identifierData>
+name:b
+category:var
+index:0
+usage:use
+</identifierData>
 </term>
 </expression>
 <symbol> ) </symbol>
