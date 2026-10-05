@@ -3,6 +3,7 @@
 
 #include <unordered_map>
 #include <unordered_set>
+#include <stdexcept>
 
 namespace 
 {
@@ -339,8 +340,10 @@ void CompilationEngine::CompileTerm()
 		tokenizer_.ReadNextToken();
 		if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL)
 		{
-			break;//varName単体の場合ここで終了
+			//構文の仕様上、[や(が続かない非配列varNameの場合でも次はシンボルとなるはずなので、シンボル以外ならエラーとしておく
+			throw std::runtime_error("Identifierから始まるtermで、Identifierの次がシンボルではありません");
 		}
+
 		if (tokenizer_.GetCurrentSymbol() == "[")//配列の場合はここで処理して終わり
 		{
 			WriteCurrentToken();
@@ -349,14 +352,14 @@ void CompilationEngine::CompileTerm()
 			ConsumeExpectedSymbol("]", "termで配列のインデックス指定が']'で閉じられていません");
 			break;
 		}
-		//ここまで来たらsubroutineCall
-		if (tokenizer_.GetCurrentSymbol() == ".")//.がある場合は(expression)より先に . subroutineNameの構造を処理
+
+		if (tokenizer_.GetCurrentSymbol() == ".")//.が続く場合は最初の出力でsubroutineNameを処理できていないので .subroutineNameの構造を処理
 		{
 			WriteCurrentToken();
 			tokenizer_.ReadNextToken();
 			ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません");
 		}
-		if (tokenizer_.GetCurrentSymbol() == "(")//サブルーチンの(expression)の部分
+		if (tokenizer_.GetCurrentSymbol() == "(")//サブルーチンの(expression)の部分に入る
 		{
 			WriteCurrentToken();
 			tokenizer_.ReadNextToken();
@@ -364,6 +367,9 @@ void CompilationEngine::CompileTerm()
 			ConsumeExpectedSymbol(")", "subroutineCallのExpressionListの次にあるべき')'が見つかりません");
 			break;
 		}
+		//非配列のvarNameの場合は最初に出力した後、配列やサブルーチン用の分岐に入らずbreakしないのでここまで来るが、特に処理は必要ない
+		//2トークン目がシンボルじゃない時用分岐の後に「配列やサブルーチンで使うもの以外のシンボルならbreak」みたいなのを先に書いておくのもいいが
+		// 面倒なので分岐に入らないことで非配列varNameの処理が終わることにしておく
 		break;
 	default:
 		break;
