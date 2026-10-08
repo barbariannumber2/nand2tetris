@@ -5,6 +5,7 @@
 #include <string_view>
 #include <functional>
 #include "SymbolTable.h"
+#include "VMWriter.h"
 #include "KeywordType.h"
 #include "TokenType.h"
 
@@ -16,6 +17,13 @@ public:
 	~CompilationEngine();
 
 	void CompileClass();
+	
+	/// <summary>
+	/// 書き込み先ファイルを明示的に閉じる
+	/// デストラクタでも勝手に呼ばれるので呼ばなくてもよい
+	/// </summary>
+	void close();
+private:
 	void CompileClassVarDec();
 	void CompileSubroutine();
 	void CompileParameterList();
@@ -30,14 +38,8 @@ public:
 	void CompileExpression();
 	void CompileTerm();
 	std::size_t CompileExpressionList();
-	/// <summary>
-	/// 書き込み先ファイルを明示的に閉じる
-	/// デストラクタでも勝手に呼ばれるので呼ばなくてもよい
-	/// </summary>
-	void close();
-private:
-	using IsExpectedFunc = std::function<bool(const IJackTokenizer&)>;
 
+	using IsExpectedFunc = std::function<bool(const IJackTokenizer&)>;
 	void ConsumeExpectedToken(std::initializer_list<TokenType> expected_types, std::string_view error_message);
 	void ConsumeExpectedKeyword(std::initializer_list <KeywordType> expected_keywords, std::string_view error_message);
 	void ConsumeExpectedSymbol(std::string_view expected_symbol, std::string_view error_message);
@@ -46,8 +48,6 @@ private:
 	void ConsumeIfExpected(IsExpectedFunc is_expected_func, std::string_view error_message);
 
 	void WriteCurrentToken();
-	void WriteBlockStartTag(const std::string_view tag_name);
-	void WriteBlockEndTag(const std::string_view tag_name);
 	
 	//11章、ステージ1のシンボルテーブル実装に伴うXML出力の追加
 	void WriteSymbolTableData(std::string_view name,bool usage,SymbolTable& symbol_table);
@@ -56,6 +56,7 @@ private:
 private:
 	std::ofstream output_stream_;
 	IJackTokenizer& tokenizer_;
+	VMWriter vm_writer_;
 	SymbolTable class_symbol_table_;
 	SymbolTable	subroutine_symbol_table_;
 };

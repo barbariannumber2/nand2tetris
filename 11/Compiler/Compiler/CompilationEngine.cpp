@@ -24,6 +24,7 @@ namespace
 CompilationEngine::CompilationEngine(const std::filesystem::path& output_file_path, IJackTokenizer& tokenizer)
 	: output_stream_(output_file_path)
 	, tokenizer_(tokenizer)
+	, vm_writer_(output_file_path)
 	, class_symbol_table_()
 	, subroutine_symbol_table_()
 {}
@@ -40,7 +41,6 @@ void CompilationEngine::CompileClass()
 		throw std::runtime_error("現在のトークンがclass キーワードではない時にCompileClassが呼び出されました");
 	}
 	std::string_view keyword = tokenizer_.GetCurrentKeywordString();
-	WriteBlockStartTag(keyword);
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
 
@@ -62,7 +62,6 @@ void CompilationEngine::CompileClass()
 
 	ConsumeExpectedSymbol("}", "クラス定義を閉じる'}' が見つかりません");
 
-	WriteBlockEndTag(keyword);
 }
 
 //11で行うこれの拡張はとりあえずのシンボルテーブルの確認なのでConsumeの動作との若干の不都合は目をつむる
@@ -84,7 +83,6 @@ void CompilationEngine::CompileClassVarDec()
 	default:
 		return;//他は全て構文不一致
 	}
-	WriteBlockStartTag("classVarDec");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
 
@@ -137,7 +135,6 @@ void CompilationEngine::CompileClassVarDec()
 
 	ConsumeExpectedSymbol(";", "classVarDecの最後が';'になっていません");
 	
-	WriteBlockEndTag("classVarDec");
 	CompileClassVarDec();//再帰的に呼び出して、連続するclassVarDecを処理する
 }
 
@@ -153,7 +150,6 @@ void CompilationEngine::CompileSubroutine()
 	}
 	subroutine_symbol_table_.Reset();
 
-	WriteBlockStartTag("subroutineDec");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
 	//ConsumeIfReturnType("subroutineの戻り値の型が正しく設定されていません");
@@ -181,16 +177,14 @@ void CompilationEngine::CompileSubroutine()
 	CompileParameterList();
 	ConsumeExpectedSymbol(")", "subroutineのパラメータリストを閉じる')'が見つかりません");
 	CompileSubroutineBody();
-	WriteBlockEndTag("subroutineDec");
+
 	CompileSubroutine();//再帰的に呼び出して、連続するsubroutineを処理する
 }
 
 void CompilationEngine::CompileParameterList()
 {
-	WriteBlockStartTag("parameterList");
 	if (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == ")")
 	{
-		WriteBlockEndTag("parameterList");
 		return;
 	}
 
@@ -256,17 +250,14 @@ void CompilationEngine::CompileParameterList()
 			throw std::runtime_error("parameterListの変数名が正しく設定されていません");
 		}
 	}
-	WriteBlockEndTag("parameterList");
 }
 
 void CompilationEngine::CompileSubroutineBody()
 {
-	WriteBlockStartTag("subroutineBody");
 	ConsumeExpectedSymbol("{", "subroutineBodyの始まりが'{'になっていません");
 	CompileVarDec();
 	CompileStatements();
 	ConsumeExpectedSymbol("}", "subroutineBodyを閉じる'{'が正しい位置に設定されていません");
-	WriteBlockEndTag("subroutineBody");
 }
 
 void CompilationEngine::CompileVarDec()
@@ -275,7 +266,6 @@ void CompilationEngine::CompileVarDec()
 	{
 		return;
 	}
-	WriteBlockStartTag("varDec");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
 
@@ -327,13 +317,11 @@ void CompilationEngine::CompileVarDec()
 		}
 	}
 	ConsumeExpectedSymbol(";", "varDecの最後が';'になっていません");
-	WriteBlockEndTag("varDec");
 	CompileVarDec();//再帰的に呼び出して、連続するvarDecを処理する
 }
 
 void CompilationEngine::CompileStatements()
 {
-	WriteBlockStartTag("statements");
 	while (tokenizer_.GetCurrentTokenType() == TokenType::KEYWORD)
 	{
 		switch (tokenizer_.GetCurrentKeywordType())
@@ -354,17 +342,14 @@ void CompilationEngine::CompileStatements()
 			CompileReturn();
 			break;
 		default:
-			WriteBlockEndTag("statements");
 			return;
 		}
 	}
-	WriteBlockEndTag("statements");
 }
 
 void CompilationEngine::CompileLet()
 {
 	//事前にCompileStatementsでLETキーワードが来ているのは確認している前提
-	WriteBlockStartTag("letStatement");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
 	//ConsumeExpectedToken({ TokenType::IDENTIFIER }, "letStatementの変数名が正しく設定されていません");
@@ -400,13 +385,11 @@ void CompilationEngine::CompileLet()
 	ConsumeExpectedSymbol("=", "letStatementに'='が正しく設定されていません");
 	CompileExpression();
 	ConsumeExpectedSymbol(";", "letStatementの最後が';'になっていません");
-	WriteBlockEndTag("letStatement");
 }
 
 void CompilationEngine::CompileIf()
 {
 	//事前にCompileStatementsでIFキーワードが来ているのは確認している前提
-	WriteBlockStartTag("ifStatement");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
 	ConsumeExpectedSymbol("(", "ifStatementの条件式を括る'('が見つかりません");
@@ -423,13 +406,11 @@ void CompilationEngine::CompileIf()
 		CompileStatements();
 		ConsumeExpectedSymbol("}", "ifStatementでelseだった時の処理を閉じる'}'が見つかりません");
 	}
-	WriteBlockEndTag("ifStatement");
 }
 
 void CompilationEngine::CompileWhile()
 {
 	//事前にCompileStatementsでWHILEキーワードが来ているのは確認している前提
-	WriteBlockStartTag("whileStatement");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
 	ConsumeExpectedSymbol("(", "whileStatementの条件式を括る'('が見つかりません");
@@ -438,13 +419,11 @@ void CompilationEngine::CompileWhile()
 	ConsumeExpectedSymbol("{", "whileStatementの条件式の次が'{'になっていません");
 	CompileStatements();
 	ConsumeExpectedSymbol("}", "whileStatementの繰り返し処理を閉じる'}'が見つかりません");
-	WriteBlockEndTag("whileStatement");
 }
 
 void CompilationEngine::CompileDo()
 {
 	//事前にCompileStatementsでDOキーワードが来ているのは確認している前提
-	WriteBlockStartTag("doStatement");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
 	//CompileExpression();//書籍注釈の「xmlタグ除去で調整が必要かも」に該当して層な場面が確認できているので
@@ -453,13 +432,11 @@ void CompilationEngine::CompileDo()
 	CompileExpression();
 	////////
 	ConsumeExpectedSymbol(";", "doStatementの最後が';'になっていません");
-	WriteBlockEndTag("doStatement");
 }
 
 void CompilationEngine::CompileReturn()
 {
 	//事前にCompileStatementsでRETURNキーワードが来ているのは確認している前提
-	WriteBlockStartTag("returnStatement");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
 	if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL || tokenizer_.GetCurrentSymbol() != ";")
@@ -467,12 +444,10 @@ void CompilationEngine::CompileReturn()
 		CompileExpression();
 	}
 	ConsumeExpectedSymbol(";", "returnStatementの最後が';'になっていません");
-	WriteBlockEndTag("returnStatement");
 }
 
 void CompilationEngine::CompileExpression()
 {
-	WriteBlockStartTag("expression");
 	CompileTerm();
 	while (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && OPERATOR_SYMBOLS.contains(tokenizer_.GetCurrentSymbol()))
 	{
@@ -480,12 +455,10 @@ void CompilationEngine::CompileExpression()
 		tokenizer_.ReadNextToken();
 		CompileTerm();
 	}
-	WriteBlockEndTag("expression");
 }
 
 void CompilationEngine::CompileTerm()
 {
-	WriteBlockStartTag("term");
 	switch (tokenizer_.GetCurrentTokenType())
 	{
 	case TokenType::INT_CONST:
@@ -601,14 +574,10 @@ void CompilationEngine::CompileTerm()
 	default:
 		break;
 	}
-
-	
-	WriteBlockEndTag("term");
 }
 
 std::size_t CompilationEngine::CompileExpressionList()
 {
-	WriteBlockStartTag("expressionList");
 	if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL || tokenizer_.GetCurrentSymbol() != ")")
 	{
 		CompileExpression();
@@ -620,7 +589,6 @@ std::size_t CompilationEngine::CompileExpressionList()
 			CompileExpression();
 		}
 	}
-	WriteBlockEndTag("expressionList");
 	return 0;
 }
 void CompilationEngine::close()
@@ -740,63 +708,32 @@ void CompilationEngine::ConsumeIfExpected(IsExpectedFunc is_expected_func, std::
 void CompilationEngine::WriteCurrentToken()
 {
 	std::string_view token_tag = TOKEN_TYPE_TAG_NAME.at(tokenizer_.GetCurrentTokenType());
-	output_stream_ << "<" << token_tag << "> ";
+
 	switch (tokenizer_.GetCurrentTokenType())
 	{
 	case TokenType::KEYWORD:
-		output_stream_ << tokenizer_.GetCurrentKeywordString();
+
 		break;
 	case TokenType::SYMBOL:
 		{
 			std::string_view symbol = tokenizer_.GetCurrentSymbol();
-			if (symbol == "<")
-			{
-				output_stream_ << "&lt;";
-			}
-			else if (symbol == ">")
-			{
-				output_stream_ << "&gt;";
-			}
-			else if (symbol == "&")
-			{
-				output_stream_ << "&amp;";
-			}
-			else
-			{
-				output_stream_ << symbol;
-			}
 		}
 		break;
 	case TokenType::IDENTIFIER:
-		output_stream_ << tokenizer_.GetCurrentIdentifier();
 		break;
 	case TokenType::INT_CONST:
-		output_stream_ << tokenizer_.GetCurrentIntVal();
 		break;
 	case TokenType::STRING_CONST:
-		output_stream_ << tokenizer_.GetCurrentStringVal();
 		break;
 	default:
 		break;
 	}
 
-	output_stream_ << " </" << token_tag << ">" << std::endl;
-}
 
-void CompilationEngine::WriteBlockStartTag(const std::string_view tag_name	)
-{
-	output_stream_ << "<" << tag_name << ">" << std::endl;
-}
-
-void CompilationEngine::WriteBlockEndTag(const std::string_view tag_name)
-{
-	output_stream_ << "</" << tag_name << ">" << std::endl;
 }
 
 void CompilationEngine::WriteSymbolTableData(std::string_view name, bool usage, SymbolTable& symbol_table)
 {
-	output_stream_ << "<identifierData>" << std::endl;
-	output_stream_ << "name:" << name << std::endl;
 	std::string_view kind;
 	switch (symbol_table.KindOf(name))
 	{
@@ -815,26 +752,17 @@ void CompilationEngine::WriteSymbolTableData(std::string_view name, bool usage, 
 	default:
 		break;
 	}
-	output_stream_ << "category:" << kind << std::endl;
-	output_stream_ << "index:" << symbol_table.IndexOf(name) << std::endl;
-	output_stream_ << "usage:" << (usage ? "use" : "define") << std::endl;
-	output_stream_ << "</identifierData>" << std::endl;
+
 }
 
 void CompilationEngine::WriteClassIdentifierData(std::string_view name)
 {
-	output_stream_ << "<identifierData>" << std::endl;
-	output_stream_ << "name:" << name << std::endl;
-	output_stream_ << "category:class" << std::endl;
-	output_stream_ << "</identifierData>" << std::endl;
+
 }
 
 void CompilationEngine::WriteSubroutineIdentifierData(std::string_view name)
 {
-	output_stream_ << "<identifierData>" << std::endl;
-	output_stream_ << "name:" << name << std::endl;
-	output_stream_ << "category:subroutine" << std::endl;
-	output_stream_ << "</identifierData>" << std::endl;
+
 }
 
 
