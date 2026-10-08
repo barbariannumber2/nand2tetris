@@ -202,6 +202,15 @@ std::string_view JackTokenizer::GetCurrentStringVal() const
     }
     return std::string_view(file_contents_[current_token_index_].token);
 }
+
+std::string_view JackTokenizer::GetCurrentToken() const
+{
+	if (IsOutOfRange())
+	{
+		throw std::out_of_range("indexが正しく設定されていない状態でGetCurrentToken()が呼び出されました。");
+	}
+	return std::string_view(file_contents_[current_token_index_].token);
+}
 //ここまでの関数群に関して、やってることは同じ(GetCurrentIntValの戻り値も文字列にしようと思えばできる)なので、正直分ける意味はあまりないが、
 //書籍のAPI例に近づけるためにこの形とした 
 //---------------------------

@@ -25,6 +25,8 @@ public:
 	std::size_t GetCurrentIntVal()const override;
 	std::string_view GetCurrentStringVal()const override;
 
+	//コードを整理するうえで結局固定の戻り値で種類問わずトークンを返す関数があった方が整理しやすそうだったので作成
+	std::string_view GetCurrentToken()const override;
 private:
 	struct FileContent
 	{

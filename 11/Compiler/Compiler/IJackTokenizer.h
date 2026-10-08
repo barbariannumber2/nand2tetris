@@ -24,4 +24,7 @@ public:
 	//結局後々ファイルに文字として出力するのでこれも文字列で返した方が良いかもしれない
 	virtual std::size_t GetCurrentIntVal()const = 0;
 	virtual std::string_view GetCurrentStringVal()const = 0;
+
+	//コードを整理するうえで結局固定の戻り値で種類問わずトークンを返す関数があった方が整理しやすそうだったので作成
+	virtual std::string_view GetCurrentToken()const = 0;
 };
