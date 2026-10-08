@@ -157,7 +157,9 @@
     <ClInclude Include="JackCompiler.h" />
     <ClInclude Include="JackTokenizer.h" />
     <ClInclude Include="MyUtility.h" />
+    <ClInclude Include="SegmentType.h" />
     <ClInclude Include="SymbolTable.h" />
+    <ClInclude Include="VMCommand.h" />
     <ClInclude Include="VMWriter.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

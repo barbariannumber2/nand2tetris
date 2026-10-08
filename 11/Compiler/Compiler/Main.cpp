@@ -3,7 +3,7 @@
 
 #include <iostream>
 #include <memory>
-#include "JackAnalyzer.h"
+#include "JackCompiler.h"
 
 int main(int argc, char* argv[])
 {
@@ -15,8 +15,8 @@ int main(int argc, char* argv[])
 
 	try 
 	{
-		std::unique_ptr<JackAnalyzer> analyzer = std::make_unique<JackAnalyzer>(std::filesystem::path(argv[1]));
-		analyzer->Compile();
+		std::unique_ptr<JackCompiler> compiler = std::make_unique<JackCompiler>(std::filesystem::path(argv[1]));
+		compiler->Compile();
 	}
 	catch (const std::exception& e)
 	{
