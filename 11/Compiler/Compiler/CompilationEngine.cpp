@@ -1,6 +1,7 @@
 ﻿#include "CompilationEngine.h"
 #include "IJackTokenizer.h"
 #include "SymbolKind.h"
+#include "SegmentType.h"
 #include <unordered_map>
 #include <unordered_set>
 
@@ -70,7 +71,7 @@ void CompilationEngine::CompileClassVarDec()
 	}
 	tokenizer_.ReadNextToken();
 
-	std::string_view var_type = ConsumeExpectedToken({ TokenType::IDENTIFIER, TokenType::KEYWORD }, "classVarDecの型が正しく設定されていません");
+	std::string_view var_type = ConsumeExpectedVarType("classVarDecの型が正しく設定されていません");
 	
 	std::string_view var_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "classVarDecの変数名が正しく設定されていません");
 	class_symbol_table_.Define(var_name, var_type, kind);
@@ -108,7 +109,8 @@ void CompilationEngine::CompileSubroutine()
 	ConsumeExpectedSymbol("(", "subroutineの名前の次にパラメータリストの'('が見つかりません");
 	CompileParameterList();
 	ConsumeExpectedSymbol(")", "subroutineのパラメータリストを閉じる')'が見つかりません");
-	CompileSubroutineBody();
+	
+	CompileSubroutineBody(subroutine_type.value(), subroutine_name);
 
 	CompileSubroutine();//再帰的に呼び出して、連続するsubroutineを処理する
 }
@@ -120,134 +122,64 @@ void CompilationEngine::CompileParameterList()
 		return;
 	}
 
-	//ConsumeIfVarType("parameterListの型が正しく設定されていません");
-	std::string_view type;
-	switch (tokenizer_.GetCurrentTokenType())
+	std::string_view var_type = ConsumeExpectedVarType("parameterListの型が正しく設定されていません");
+	std::string_view var_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "parameterListの変数名が正しく設定されていません");
+	subroutine_symbol_table_.Define(var_name, var_type, SymbolKind::ARG);
+
+	while (TryConsumeExpectedSymbol(","))
 	{
-	case TokenType::IDENTIFIER://Identifierの場合のみXML出力差し替え
-		type = tokenizer_.GetCurrentIdentifier();
-		WriteClassIdentifierData(type);
-		tokenizer_.ReadNextToken();
-		break;
-	case TokenType::KEYWORD:
-		type = tokenizer_.GetCurrentKeywordString();
-		ConsumeExpectedVarType("parameterListの型が正しく設定されていません");
+		var_type = ConsumeExpectedVarType("parameterListの型が正しく設定されていません");
+
+		var_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "parameterListの変数名が正しく設定されていません");
+		subroutine_symbol_table_.Define(var_name, var_type, SymbolKind::ARG);
+	}
+}
+
+void CompilationEngine::CompileSubroutineBody(KeywordType subroutine_type, std::string_view subroutine_name)
+{
+	ConsumeExpectedSymbol("{", "subroutineBodyの始まりが'{'になっていません");
+	CompileVarDec();
+	std::size_t var_count = subroutine_symbol_table_.VarCount(SymbolKind::VAR);
+	vm_writer_.WriteFunction(subroutine_name, var_count);
+	switch (subroutine_type)
+	{
+	case KeywordType::CONSTRUCTOR:
+	{
+		std::size_t field_count = class_symbol_table_.VarCount(SymbolKind::FIELD);
+		vm_writer_.WritePush(SegmentType::CONSTANT, field_count);
+		vm_writer_.WriteCall("Memory.alloc", 1);
+		vm_writer_.WritePop(SegmentType::POINTER, 0);
+	}
+	break;
+	case KeywordType::METHOD:
+		vm_writer_.WritePush(SegmentType::ARGUMENT, 0);
+		vm_writer_.WritePop(SegmentType::POINTER, 0);
 		break;
 	default:
 		break;
 	}
-	//ConsumeExpectedToken({ TokenType::IDENTIFIER }, "parameterListの変数名が正しく設定されていません");
-	if (tokenizer_.GetCurrentTokenType() == TokenType::IDENTIFIER)
-	{
-		std::string_view name = tokenizer_.GetCurrentIdentifier();
-		subroutine_symbol_table_.Define(name, type, SymbolKind::ARG);
-		WriteSymbolTableData(name, false, subroutine_symbol_table_);
-		tokenizer_.ReadNextToken();
-	}
-	else
-	{
-		throw std::runtime_error("parameterListの変数名が正しく設定されていません");
-	}
-
-	while (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == ",")
-	{
-		WriteCurrentToken();
-		tokenizer_.ReadNextToken();
-		//ConsumeIfVarType("parameterListの型が正しく設定されていません");
-		switch (tokenizer_.GetCurrentTokenType())
-		{
-		case TokenType::IDENTIFIER://Identifierの場合のみXML出力差し替え
-			type = tokenizer_.GetCurrentIdentifier();
-			WriteClassIdentifierData(type);
-			tokenizer_.ReadNextToken();
-			break;
-		case TokenType::KEYWORD:
-			type = tokenizer_.GetCurrentKeywordString();
-			ConsumeExpectedVarType("classVarDecの型が正しく設定されていません");
-			break;
-		default:
-			break;
-		}
-
-		//ConsumeExpectedToken({ TokenType::IDENTIFIER }, "parameterListの変数名が正しく設定されていません");
-		if (tokenizer_.GetCurrentTokenType() == TokenType::IDENTIFIER)
-		{
-			std::string_view name = tokenizer_.GetCurrentIdentifier();
-			subroutine_symbol_table_.Define(name, type, SymbolKind::ARG);
-			WriteSymbolTableData(name, false, subroutine_symbol_table_);
-			tokenizer_.ReadNextToken();
-		}
-		else
-		{
-			throw std::runtime_error("parameterListの変数名が正しく設定されていません");
-		}
-	}
-}
-
-void CompilationEngine::CompileSubroutineBody()
-{
-	ConsumeExpectedSymbol("{", "subroutineBodyの始まりが'{'になっていません");
-	CompileVarDec();
 	CompileStatements();
 	ConsumeExpectedSymbol("}", "subroutineBodyを閉じる'{'が正しい位置に設定されていません");
 }
 
 void CompilationEngine::CompileVarDec()
 {
-	if (tokenizer_.GetCurrentTokenType() != TokenType::KEYWORD|| tokenizer_.GetCurrentKeywordType() != KeywordType::VAR)
+	if(TryConsumeExpectedKeyword({ KeywordType::VAR })==std::nullopt)
 	{
 		return;
 	}
-	WriteCurrentToken();
-	tokenizer_.ReadNextToken();
 
-	//ConsumeIfVarType("varDecの型が正しく設定されていません");
-	std::string_view type;
-	switch (tokenizer_.GetCurrentTokenType())
+	std::string_view var_type =ConsumeExpectedVarType("varDecの型が正しく設定されていません");
+	std::string_view var_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "varDecの変数名が正しく設定されていません");
+	subroutine_symbol_table_.Define(var_name, var_type, SymbolKind::VAR);
+	
+
+	while (TryConsumeExpectedSymbol(","))
 	{
-	case TokenType::IDENTIFIER://Identifierの場合のみXML出力差し替え
-		type = tokenizer_.GetCurrentIdentifier();
-		WriteClassIdentifierData(type);
-		tokenizer_.ReadNextToken();
-		break;
-	case TokenType::KEYWORD:
-		type = tokenizer_.GetCurrentKeywordString();
-		ConsumeExpectedVarType("varDecの型が正しく設定されていません");
-		break;
-	default:
-		break;
+		std::string_view var_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "varDecの連続した変数定義が正しい構造になっていません");
+		subroutine_symbol_table_.Define(var_name, var_type, SymbolKind::VAR);
 	}
 
-	//ConsumeExpectedToken({ TokenType::IDENTIFIER }, "varDecの変数名が正しく設定されていません");
-	if (tokenizer_.GetCurrentTokenType() == TokenType::IDENTIFIER)
-	{
-		std::string_view name = tokenizer_.GetCurrentIdentifier();
-		subroutine_symbol_table_.Define(name, type, SymbolKind::VAR);
-		WriteSymbolTableData(name, false, subroutine_symbol_table_);
-		tokenizer_.ReadNextToken();
-	}
-	else
-	{
-		throw std::runtime_error("varDecの変数名が正しく設定されていません");
-	}
-
-	while (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == ",")
-	{
-		WriteCurrentToken();
-		tokenizer_.ReadNextToken();
-		//ConsumeExpectedToken({ TokenType::IDENTIFIER }, "varDecの連続した変数定義が正しい構造になっていません");
-		if (tokenizer_.GetCurrentTokenType() == TokenType::IDENTIFIER)
-		{
-			std::string_view name = tokenizer_.GetCurrentIdentifier();
-			subroutine_symbol_table_.Define(name, type, SymbolKind::VAR);
-			WriteSymbolTableData(name, false, subroutine_symbol_table_);
-			tokenizer_.ReadNextToken();
-		}
-		else
-		{
-			throw std::runtime_error("varDecの連続した変数定義が正しい構造になっていません");
-		}
-	}
 	ConsumeExpectedSymbol(";", "varDecの最後が';'になっていません");
 	CompileVarDec();//再帰的に呼び出して、連続するvarDecを処理する
 }
@@ -281,36 +213,12 @@ void CompilationEngine::CompileStatements()
 
 void CompilationEngine::CompileLet()
 {
-	//事前にCompileStatementsでLETキーワードが来ているのは確認している前提
-	WriteCurrentToken();
-	tokenizer_.ReadNextToken();
-	//ConsumeExpectedToken({ TokenType::IDENTIFIER }, "letStatementの変数名が正しく設定されていません");
-	if (tokenizer_.GetCurrentTokenType() == TokenType::IDENTIFIER)
+	//一応事前にCompileStatementsでLETキーワードが来ているのは確認している前提
+	ConsumeExpectedKeyword({ KeywordType::LET }, "letStatementの先頭がLETキーワードではありません");
+	std::string_view var_name =  ConsumeExpectedToken({ TokenType::IDENTIFIER }, "letStatementの変数名が正しく設定されていません");
+	
+	if (TryConsumeExpectedSymbol("["))
 	{
-		std::string_view name = tokenizer_.GetCurrentIdentifier();
-		if (subroutine_symbol_table_.KindOf(name) != SymbolKind::NONE)
-		{
-			WriteSymbolTableData(name, true, subroutine_symbol_table_);
-		}
-		else if (class_symbol_table_.KindOf(name) != SymbolKind::NONE)
-		{
-			WriteSymbolTableData(name, true, class_symbol_table_);
-		}
-		else
-		{
-			throw std::runtime_error("letStatementの変数名が正しく設定されていません");
-		}
-		tokenizer_.ReadNextToken();
-	}
-	else
-	{
-		throw std::runtime_error("letStatementの変数名が正しく設定されていません");
-	}
-
-	if (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == "[")
-	{
-		WriteCurrentToken();
-		tokenizer_.ReadNextToken();
 		CompileExpression();
 		ConsumeExpectedSymbol("]", "letStatementで配列のインデックス指定が']'で閉じられていません");
 	}
@@ -322,18 +230,15 @@ void CompilationEngine::CompileLet()
 void CompilationEngine::CompileIf()
 {
 	//事前にCompileStatementsでIFキーワードが来ているのは確認している前提
-	WriteCurrentToken();
-	tokenizer_.ReadNextToken();
+	ConsumeExpectedKeyword({ KeywordType::IF }, "ifStatementの先頭がIFキーワードではありません");
 	ConsumeExpectedSymbol("(", "ifStatementの条件式を括る'('が見つかりません");
 	CompileExpression();
 	ConsumeExpectedSymbol(")", "ifStatementの条件式を括る')'が見つかりません");
 	ConsumeExpectedSymbol("{", "ifStatementの条件式の次が'{'になっていません");
 	CompileStatements();
 	ConsumeExpectedSymbol("}", "ifStatementで条件式がtrueだった時の処理を閉じる'}'が見つかりません");
-	if (tokenizer_.GetCurrentTokenType() == TokenType::KEYWORD && tokenizer_.GetCurrentKeywordType() == KeywordType::ELSE)
+	if (TryConsumeExpectedKeyword({ KeywordType::ELSE }))
 	{
-		WriteCurrentToken();
-		tokenizer_.ReadNextToken();
 		ConsumeExpectedSymbol("{", "ifStatementのelseの次が'{'になっていません");
 		CompileStatements();
 		ConsumeExpectedSymbol("}", "ifStatementでelseだった時の処理を閉じる'}'が見つかりません");
@@ -343,8 +248,7 @@ void CompilationEngine::CompileIf()
 void CompilationEngine::CompileWhile()
 {
 	//事前にCompileStatementsでWHILEキーワードが来ているのは確認している前提
-	WriteCurrentToken();
-	tokenizer_.ReadNextToken();
+	ConsumeExpectedKeyword({ KeywordType::WHILE }, "whileStatementの先頭がWHILEキーワードではありません");
 	ConsumeExpectedSymbol("(", "whileStatementの条件式を括る'('が見つかりません");
 	CompileExpression();
 	ConsumeExpectedSymbol(")", "whileStatementの条件式を括る')'が見つかりません");
@@ -356,21 +260,16 @@ void CompilationEngine::CompileWhile()
 void CompilationEngine::CompileDo()
 {
 	//事前にCompileStatementsでDOキーワードが来ているのは確認している前提
-	WriteCurrentToken();
-	tokenizer_.ReadNextToken();
-	//CompileExpression();//書籍注釈の「xmlタグ除去で調整が必要かも」に該当して層な場面が確認できているので
-	//xmlテストの間だけサブルーチンの処理をここにほぼコピペで持ってくる 比較の邪魔
-	//ConsumeExpectedToken({ TokenType::IDENTIFIER },"サブルーチン呼び出しの先頭にidentifierが必要です");
+	ConsumeExpectedKeyword({ KeywordType::DO }, "doStatementの先頭がDOキーワードではありません");
 	CompileExpression();
-	////////
 	ConsumeExpectedSymbol(";", "doStatementの最後が';'になっていません");
 }
 
 void CompilationEngine::CompileReturn()
 {
 	//事前にCompileStatementsでRETURNキーワードが来ているのは確認している前提
-	WriteCurrentToken();
-	tokenizer_.ReadNextToken();
+	ConsumeExpectedKeyword({ KeywordType::RETURN }, "returnStatementの先頭がRETURNキーワードではありません");
+	
 	if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL || tokenizer_.GetCurrentSymbol() != ";")
 	{
 		CompileExpression();
@@ -383,7 +282,6 @@ void CompilationEngine::CompileExpression()
 	CompileTerm();
 	while (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && OPERATOR_SYMBOLS.contains(tokenizer_.GetCurrentSymbol()))
 	{
-		WriteCurrentToken();
 		tokenizer_.ReadNextToken();
 		CompileTerm();
 	}
@@ -395,13 +293,11 @@ void CompilationEngine::CompileTerm()
 	{
 	case TokenType::INT_CONST:
 	case TokenType::STRING_CONST:
-		WriteCurrentToken();
 		tokenizer_.ReadNextToken();
 		break;
 	case TokenType::KEYWORD:
 		if (KEYWORD_CONSTANTS.contains(tokenizer_.GetCurrentKeywordType()))
 		{
-			WriteCurrentToken();
 			tokenizer_.ReadNextToken();
 		}
 		else
@@ -412,7 +308,6 @@ void CompilationEngine::CompileTerm()
 	case TokenType::SYMBOL:
 		if (tokenizer_.GetCurrentSymbol() == "-" || tokenizer_.GetCurrentSymbol() == "~")
 		{
-			WriteCurrentToken();
 			tokenizer_.ReadNextToken();
 			CompileTerm();
 		}
@@ -426,67 +321,54 @@ void CompilationEngine::CompileTerm()
 	case TokenType::IDENTIFIER:
 		//WriteCurrentToken();//varName || varName[] || subroutineCall
 		{
-			std::string_view name = tokenizer_.GetCurrentIdentifier();
-			tokenizer_.ReadNextToken();
+			
+			std::string_view name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "termの構文がIdentifier以外のトークンで始まっています");
+
 			if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL)
 			{
 				throw std::runtime_error("Identifierから始まるtermで、Identifierの次がシンボルではありません");
 			}
 
-			if (tokenizer_.GetCurrentSymbol() == "[")//配列の場合はここで処理して終わり
+			if (TryConsumeExpectedSymbol("["))//配列の場合はここで処理して終わり
 			{
 				if (subroutine_symbol_table_.KindOf(name) != SymbolKind::NONE)
 				{
-					WriteSymbolTableData(name, true, subroutine_symbol_table_);
+					//WriteSymbolTableData(name, true, subroutine_symbol_table_);
 				}
 				else if (class_symbol_table_.KindOf(name) != SymbolKind::NONE)
 				{
-					WriteSymbolTableData(name, true, class_symbol_table_);
+					//WriteSymbolTableData(name, true, class_symbol_table_);
 				}
 				else
 				{
 					throw std::runtime_error("未定義の配列変数がtermで使用されています");
 				}
-				WriteCurrentToken();
-				tokenizer_.ReadNextToken();
 				CompileExpression();
 				ConsumeExpectedSymbol("]", "termで配列のインデックス指定が']'で閉じられていません");
 				break;
 			}
 			
 		
-			if (tokenizer_.GetCurrentSymbol() == ".")//.がある場合は.の前のvarNameなどを処理
+			if (TryConsumeExpectedSymbol("."))//.がある場合は.の前のvarNameなどを処理
 			{
 				if (subroutine_symbol_table_.KindOf(name) != SymbolKind::NONE)
 				{
-					WriteSymbolTableData(name, true, subroutine_symbol_table_);
+					//WriteSymbolTableData(name, true, subroutine_symbol_table_);
 				}
 				else if (class_symbol_table_.KindOf(name) != SymbolKind::NONE)
 				{
-					WriteSymbolTableData(name, true, class_symbol_table_);
+					//WriteSymbolTableData(name, true, class_symbol_table_);
 				}
 				else
 				{
-					WriteClassIdentifierData(name);
+					//WriteClassIdentifierData(name);
 				}
-				WriteCurrentToken();
-				tokenizer_.ReadNextToken();
-				//ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません");
-				if (tokenizer_.GetCurrentTokenType() == TokenType::IDENTIFIER)
-				{
-					name = tokenizer_.GetCurrentIdentifier();//最初に保存されていたnameはクラス名か変数名なので、ここでsubroutineNameに書き換える
-					tokenizer_.ReadNextToken();
-				}
-				else
-				{
-					throw std::runtime_error("subroutineCallの'.'の次がIdentifierタイプのトークンになっていません");
-				}
+
+				name =ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません");
 			}
-			if (tokenizer_.GetCurrentSymbol() == "(")//サブルーチンの(expression)の部分が続くならsubroutineNameから処理していく
+			if (TryConsumeExpectedSymbol("("))//サブルーチンの(expression)の部分が続くならsubroutineNameから処理していく
 			{
-				WriteSubroutineIdentifierData(name);//(expression)の部分を処理する前に呼び出しているサブルーチンの情報を出力
-				WriteCurrentToken();
-				tokenizer_.ReadNextToken();
+				//WriteSubroutineIdentifierData(name);//(expression)の部分を処理する前に呼び出しているサブルーチンの情報を出力
 				CompileExpressionList();
 				ConsumeExpectedSymbol(")", "subroutineCallのExpressionListの次にあるべき')'が見つかりません");
 				break;
@@ -495,11 +377,11 @@ void CompilationEngine::CompileTerm()
 			//配列でもサブルーチン呼び出しでもない場合は、変数の使用として処理
 			if (subroutine_symbol_table_.KindOf(name) != SymbolKind::NONE)
 			{
-				WriteSymbolTableData(name, true, subroutine_symbol_table_);
+				//WriteSymbolTableData(name, true, subroutine_symbol_table_);
 			}
 			else if (class_symbol_table_.KindOf(name) != SymbolKind::NONE)
 			{
-				WriteSymbolTableData(name, true, class_symbol_table_);
+				//WriteSymbolTableData(name, true, class_symbol_table_);
 			}
 		}
 		break;
@@ -514,10 +396,8 @@ std::size_t CompilationEngine::CompileExpressionList()
 	{
 		CompileExpression();
 
-		while (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == ",")
+		while (TryConsumeExpectedSymbol(","))
 		{
-			WriteCurrentToken();
-			tokenizer_.ReadNextToken();
 			CompileExpression();
 		}
 	}
@@ -592,15 +472,13 @@ std::optional<KeywordType> CompilationEngine::TryConsumeExpectedKeyword(std::ini
 /// </summary>
 /// <param name="expected_symbol"></param>
 /// <param name="error_message"></param>
-std::string_view CompilationEngine::ConsumeExpectedSymbol(std::string_view expected_symbol, std::string_view error_message)
+void CompilationEngine::ConsumeExpectedSymbol(std::string_view expected_symbol, std::string_view error_message)
 {
-	if (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == expected_symbol)
+	if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL || tokenizer_.GetCurrentSymbol() != expected_symbol)
 	{
-		std::string_view token = tokenizer_.GetCurrentToken();
-		tokenizer_.ReadNextToken();
-		return token;
+		throw std::runtime_error(std::string(error_message));
 	}
-	throw std::runtime_error(std::string(error_message));
+	tokenizer_.ReadNextToken();
 }
 
 /// <summary>
@@ -664,32 +542,7 @@ std::string_view CompilationEngine::ConsumeExpectedReturnType(std::string_view e
 	throw std::runtime_error(std::string(error_message));
 }
 
-void CompilationEngine::WriteCurrentToken()
-{
-	std::string_view token_tag = TOKEN_TYPE_TAG_NAME.at(tokenizer_.GetCurrentTokenType());
 
-	switch (tokenizer_.GetCurrentTokenType())
-	{
-	case TokenType::KEYWORD:
-
-		break;
-	case TokenType::SYMBOL:
-		{
-			std::string_view symbol = tokenizer_.GetCurrentSymbol();
-		}
-		break;
-	case TokenType::IDENTIFIER:
-		break;
-	case TokenType::INT_CONST:
-		break;
-	case TokenType::STRING_CONST:
-		break;
-	default:
-		break;
-	}
-
-
-}
 
 void CompilationEngine::WriteSymbolTableData(std::string_view name, bool usage, SymbolTable& symbol_table)
 {

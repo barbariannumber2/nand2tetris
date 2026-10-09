@@ -20,7 +20,6 @@ void JackAnalyzer::Compile()
 		std::cout << "コンパイル対象: " << tokenizer->GetSourceFilePath() << std::endl;
 		CompilationEngine engine(MakeOutputPath(tokenizer->GetSourceFilePath()), *tokenizer);
 		engine.CompileClass();
-		engine.close();
 	}
 }
 

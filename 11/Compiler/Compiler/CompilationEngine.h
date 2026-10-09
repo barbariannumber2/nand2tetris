@@ -1,9 +1,7 @@
 ﻿#pragma once
 #include <filesystem>
-#include <fstream>
 #include <initializer_list>
 #include <string_view>
-#include <functional>
 #include "SymbolTable.h"
 #include "VMWriter.h"
 #include "KeywordType.h"
@@ -21,7 +19,7 @@ private:
 	void CompileClassVarDec();
 	void CompileSubroutine();
 	void CompileParameterList();
-	void CompileSubroutineBody();
+	void CompileSubroutineBody(KeywordType subroutine_type, std::string_view subroutine_name);
 	void CompileVarDec();
 	void CompileStatements();
 	void CompileLet();
@@ -36,12 +34,12 @@ private:
 	std::string_view ConsumeExpectedToken(std::initializer_list<TokenType> expected_types, std::string_view error_message);
 	KeywordType ConsumeExpectedKeyword(std::initializer_list <KeywordType> expected_keywords, std::string_view error_message);
 	std::optional<KeywordType> TryConsumeExpectedKeyword(std::initializer_list <KeywordType> expected_keywords);
-	std::string_view ConsumeExpectedSymbol(std::string_view expected_symbol, std::string_view error_message);
+	void ConsumeExpectedSymbol(std::string_view expected_symbol, std::string_view error_message);
 	bool TryConsumeExpectedSymbol(std::string_view expected_symbol);
 	std::string_view ConsumeExpectedVarType(std::string_view error_message);
 	std::string_view ConsumeExpectedReturnType(std::string_view error_message);
 
-	void WriteCurrentToken();
+
 	
 	//11章、ステージ1のシンボルテーブル実装に伴うXML出力の追加
 	void WriteSymbolTableData(std::string_view name,bool usage,SymbolTable& symbol_table);
