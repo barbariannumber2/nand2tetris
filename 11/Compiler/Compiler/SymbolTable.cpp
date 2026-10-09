@@ -25,7 +25,7 @@ void SymbolTable::Reset()
 
 void SymbolTable::Define(std::string_view name, std::string_view type, SymbolKind kind)
 {
-	table_[name] = { type, kind, index_map_[kind] };
+	table_[std::string(name)] = { std::string(type), kind, index_map_[kind] };
 	index_map_[kind]++;
 }
 
@@ -36,28 +36,31 @@ std::size_t SymbolTable::VarCount(SymbolKind kind)
 
 SymbolKind SymbolTable::KindOf(std::string_view name)
 {
-	if (table_.contains(name)==false)
+	std::string str_name(name);
+	if (table_.contains(str_name)==false)
 	{
 		return SymbolKind::NONE;
 	}
 	
-	return std::get<1>(table_[name]);
+	return std::get<1>(table_[str_name]);
 }
 
 std::string_view SymbolTable::TypeOf(std::string_view name)
 {
-	if (table_.contains(name)==false)
+	std::string str_name(name);
+	if (table_.contains(str_name)==false)
 	{
 		throw std::logic_error("SymbolTable::TypeOf: 不正なkeyへの参照が発生");
 	}
-	return std::get<0>(table_[name]);
+	return std::get<0>(table_[str_name]);
 }
 
 std::size_t SymbolTable::IndexOf(std::string_view name)
 {
-	if (table_.contains(name)==false)
+	std::string str_name(name);
+	if (table_.contains(str_name)==false)
 	{
 		throw std::logic_error("SymbolTable::IndexOf: 不正なkeyへの参照が発生");
 	}
-	return std::get<2>(table_[name]);
+	return std::get<2>(table_[str_name]);
 }

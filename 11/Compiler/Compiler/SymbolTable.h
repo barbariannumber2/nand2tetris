@@ -1,5 +1,7 @@
 ﻿#pragma once
 #include <string>
+#include  <string_view>
+#include <tuple>
 #include <unordered_map>
 #include "SymbolKind.h"
 
@@ -17,6 +19,6 @@ public:
 	std::size_t IndexOf(std::string_view name);
 private:
 	std::unordered_map<SymbolKind, std::size_t>index_map_;
-	std::unordered_map<std::string_view, std::tuple<std::string_view, SymbolKind,std::size_t>> table_;
+	std::unordered_map<std::string, std::tuple<std::string, SymbolKind,std::size_t>> table_;
 };
 
