@@ -2,6 +2,7 @@
 #include "IJackTokenizer.h"
 #include "SymbolKind.h"
 #include "SegmentType.h"
+#include  "VMCommand.h"
 #include <unordered_map>
 #include <unordered_set>
 
@@ -15,7 +16,18 @@ namespace
 		{ TokenType::STRING_CONST, "stringConstant" }//書籍の記載ではstringConstantのsが大文字になっているが、xmlのタグ名は小文字だった
 	};
 
-	const std::unordered_set <std::string_view> OPERATOR_SYMBOLS = { "+", "-", "*", "/", "&", "|", "<", ">", "=" };
+	enum class JackBinaryOperator { ADD, SUB, MUL, DIV, AND, OR, LT, GT, EQ };
+	const std::unordered_map <std::string_view, JackBinaryOperator> OPERATOR_SYMBOLS = { 
+		{ "+", JackBinaryOperator::ADD },
+		{ "-", JackBinaryOperator::SUB },
+		{ "*", JackBinaryOperator::MUL },
+		{ "/", JackBinaryOperator::DIV },
+		{ "&", JackBinaryOperator::AND },
+		{ "|", JackBinaryOperator::OR },
+		{ "<", JackBinaryOperator::LT },
+		{ ">", JackBinaryOperator::GT },
+		{ "=", JackBinaryOperator::EQ }
+	};
 	const std::unordered_set <KeywordType> KEYWORD_CONSTANTS = { 
 		KeywordType::TRUE, KeywordType::FALSE, 
 		KeywordType::NULL_KEYWORD, KeywordType::THIS
@@ -75,13 +87,13 @@ void CompilationEngine::CompileClassVarDec()
 	
 	std::string_view var_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "classVarDecの変数名が正しく設定されていません");
 	class_symbol_table_.Define(var_name, var_type, kind);
-	WriteSymbolTableData(var_name, false, class_symbol_table_);
+	//WriteSymbolTableData(var_name, false, class_symbol_table_);
 
 	while (TryConsumeExpectedSymbol(","))
 	{
 		var_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "classVarDecの連続した変数定義が正しい構造になっていません");
 		class_symbol_table_.Define(var_name, var_type, kind);
-		WriteSymbolTableData(var_name, false, class_symbol_table_);
+		//WriteSymbolTableData(var_name, false, class_symbol_table_);
 	}
 
 	ConsumeExpectedSymbol(";", "classVarDecの最後が';'になっていません");
@@ -105,12 +117,12 @@ void CompilationEngine::CompileSubroutine()
 
 	ConsumeExpectedReturnType("subroutineの戻り値の型が正しく設定されていません");
 	
-	std::string_view subroutine_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineの名前が正しく設定されていません");
+	const std::string_view subroutine_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineの名前が正しく設定されていません");
 	ConsumeExpectedSymbol("(", "subroutineの名前の次にパラメータリストの'('が見つかりません");
 	CompileParameterList();
 	ConsumeExpectedSymbol(")", "subroutineのパラメータリストを閉じる')'が見つかりません");
-	
-	CompileSubroutineBody(subroutine_type.value(), subroutine_name);
+	const std::string  full_subroutine_name = current_class_name_ + "." + std::string(subroutine_name);
+	CompileSubroutineBody(subroutine_type.value(), full_subroutine_name);
 
 	CompileSubroutine();//再帰的に呼び出して、連続するsubroutineを処理する
 }
@@ -140,6 +152,7 @@ void CompilationEngine::CompileSubroutineBody(KeywordType subroutine_type, std::
 	ConsumeExpectedSymbol("{", "subroutineBodyの始まりが'{'になっていません");
 	CompileVarDec();
 	std::size_t var_count = subroutine_symbol_table_.VarCount(SymbolKind::VAR);
+	
 	vm_writer_.WriteFunction(subroutine_name, var_count);
 	switch (subroutine_type)
 	{
@@ -262,6 +275,8 @@ void CompilationEngine::CompileDo()
 	//事前にCompileStatementsでDOキーワードが来ているのは確認している前提
 	ConsumeExpectedKeyword({ KeywordType::DO }, "doStatementの先頭がDOキーワードではありません");
 	CompileExpression();
+	
+	vm_writer_.WritePop(SegmentType::TEMP, 0);//doStatementのサブルーチン呼び出しの戻り値は破棄する
 	ConsumeExpectedSymbol(";", "doStatementの最後が';'になっていません");
 }
 
@@ -274,6 +289,11 @@ void CompilationEngine::CompileReturn()
 	{
 		CompileExpression();
 	}
+	else
+	{
+		vm_writer_.WritePush(SegmentType::CONSTANT, 0);//return文の式がない場合は0を返す
+	}
+	vm_writer_.WriteReturn();
 	ConsumeExpectedSymbol(";", "returnStatementの最後が';'になっていません");
 }
 
@@ -282,8 +302,10 @@ void CompilationEngine::CompileExpression()
 	CompileTerm();
 	while (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && OPERATOR_SYMBOLS.contains(tokenizer_.GetCurrentSymbol()))
 	{
+		std::string_view op = tokenizer_.GetCurrentSymbol();
 		tokenizer_.ReadNextToken();
 		CompileTerm();
+		WriteOperator(op);
 	}
 }
 
@@ -292,8 +314,10 @@ void CompilationEngine::CompileTerm()
 	switch (tokenizer_.GetCurrentTokenType())
 	{
 	case TokenType::INT_CONST:
+		CompileIntConstant();
+		break;
 	case TokenType::STRING_CONST:
-		tokenizer_.ReadNextToken();
+		CompileStringConstant();
 		break;
 	case TokenType::KEYWORD:
 		if (KEYWORD_CONSTANTS.contains(tokenizer_.GetCurrentKeywordType()))
@@ -319,10 +343,10 @@ void CompilationEngine::CompileTerm()
 		}
 		break;
 	case TokenType::IDENTIFIER:
-		//WriteCurrentToken();//varName || varName[] || subroutineCall
+		//varName || varName[] || subroutineCall( subroutineName | varName.subroutineName )
 		{
-			
-			std::string_view name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "termの構文がIdentifier以外のトークンで始まっています");
+			//サブルーチン名の場合もある
+			const std::string_view var_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "termの構文がIdentifier以外のトークンで始まっています");
 
 			if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL)
 			{
@@ -331,11 +355,11 @@ void CompilationEngine::CompileTerm()
 
 			if (TryConsumeExpectedSymbol("["))//配列の場合はここで処理して終わり
 			{
-				if (subroutine_symbol_table_.KindOf(name) != SymbolKind::NONE)
+				if (subroutine_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
 				{
 					//WriteSymbolTableData(name, true, subroutine_symbol_table_);
 				}
-				else if (class_symbol_table_.KindOf(name) != SymbolKind::NONE)
+				else if (class_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
 				{
 					//WriteSymbolTableData(name, true, class_symbol_table_);
 				}
@@ -348,40 +372,56 @@ void CompilationEngine::CompileTerm()
 				break;
 			}
 			
-		
-			if (TryConsumeExpectedSymbol("."))//.がある場合は.の前のvarNameなどを処理
+			std::string subroutine_name = std::string(var_name);//'.'がない構造でのサブルーチン呼び出しのケースに備えてvar_nameを初期値にしておく
+			std::size_t n_vars = 0;
+			bool is_this_method = false;
+			if (TryConsumeExpectedSymbol("."))//.がある場合は.の前のvarNameを使った処理
 			{
-				if (subroutine_symbol_table_.KindOf(name) != SymbolKind::NONE)
+				if (subroutine_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
 				{
-					//WriteSymbolTableData(name, true, subroutine_symbol_table_);
+					vm_writer_.WritePush(ConvertSymbolKindToSegment(subroutine_symbol_table_.KindOf(var_name)), subroutine_symbol_table_.IndexOf(var_name));
+					n_vars++;
+					subroutine_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません");
 				}
-				else if (class_symbol_table_.KindOf(name) != SymbolKind::NONE)
+				else if (class_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
 				{
-					//WriteSymbolTableData(name, true, class_symbol_table_);
+					vm_writer_.WritePush(ConvertSymbolKindToSegment(class_symbol_table_.KindOf(var_name)), class_symbol_table_.IndexOf(var_name));
+					n_vars++;
+					subroutine_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません");
 				}
 				else
 				{
-					//WriteClassIdentifierData(name);
+					subroutine_name = std::string(var_name) + "." + std::string(ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません"));;
 				}
-
-				name =ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません");
 			}
+			else
+			{
+				//'.'がない場合のサブルーチン呼び出しは、thisを使ったメソッド呼び出しとして処理するが、
+				// ただのvarNameの可能性も除外できないので、一旦フラグだけ立てて、サブルーチン呼び出しの(expression)の部分が続く場合に改めて処理する
+				is_this_method = true;
+			}
+
 			if (TryConsumeExpectedSymbol("("))//サブルーチンの(expression)の部分が続くならsubroutineNameから処理していく
 			{
-				//WriteSubroutineIdentifierData(name);//(expression)の部分を処理する前に呼び出しているサブルーチンの情報を出力
-				CompileExpressionList();
+				if (is_this_method)
+				{
+					vm_writer_.WritePush(SegmentType::POINTER, 0);
+					n_vars++;
+				}
+				n_vars += CompileExpressionList();
+				vm_writer_.WriteCall(subroutine_name, n_vars);
 				ConsumeExpectedSymbol(")", "subroutineCallのExpressionListの次にあるべき')'が見つかりません");
 				break;
 			}
 
 			//配列でもサブルーチン呼び出しでもない場合は、変数の使用として処理
-			if (subroutine_symbol_table_.KindOf(name) != SymbolKind::NONE)
+			if (subroutine_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
 			{
-				//WriteSymbolTableData(name, true, subroutine_symbol_table_);
+				vm_writer_.WritePush(ConvertSymbolKindToSegment(subroutine_symbol_table_.KindOf(var_name)), subroutine_symbol_table_.IndexOf(var_name));
 			}
-			else if (class_symbol_table_.KindOf(name) != SymbolKind::NONE)
+			else if (class_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
 			{
-				//WriteSymbolTableData(name, true, class_symbol_table_);
+				vm_writer_.WritePush(ConvertSymbolKindToSegment(class_symbol_table_.KindOf(var_name)), class_symbol_table_.IndexOf(var_name));
 			}
 		}
 		break;
@@ -392,16 +432,42 @@ void CompilationEngine::CompileTerm()
 
 std::size_t CompilationEngine::CompileExpressionList()
 {
+	std::size_t	expression_count = 0;
 	if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL || tokenizer_.GetCurrentSymbol() != ")")
 	{
 		CompileExpression();
+		expression_count++;
 
 		while (TryConsumeExpectedSymbol(","))
 		{
 			CompileExpression();
+			expression_count++;
 		}
 	}
-	return 0;
+	return expression_count;
+}
+
+void CompilationEngine::CompileIntConstant()
+{
+	vm_writer_.WritePush(SegmentType::CONSTANT, tokenizer_.GetCurrentIntVal());
+	tokenizer_.ReadNextToken();
+}
+
+void CompilationEngine::CompileStringConstant()
+{
+	std::string_view string_val = tokenizer_.GetCurrentStringVal();
+	vm_writer_.WritePush(SegmentType::CONSTANT, string_val.size());
+	for (std::size_t i = 0; i < string_val.size(); ++i)
+	{
+		std::size_t code = static_cast<std::size_t>(static_cast<unsigned char>(string_val[i]));//jackの文字列はASCIIコードの範囲内らしいので
+		if (code < 32 || code > 126)
+		{
+			throw std::runtime_error("jackの文字列定数に使用出来ない文字が含まれています");
+		}
+		vm_writer_.WritePush(SegmentType::CONSTANT, code);
+		vm_writer_.WriteCall("String.appendChar", 1);
+	}
+	tokenizer_.ReadNextToken();
 }
 
 /// <summary>
@@ -575,6 +641,61 @@ void CompilationEngine::WriteClassIdentifierData(std::string_view name)
 void CompilationEngine::WriteSubroutineIdentifierData(std::string_view name)
 {
 
+}
+
+void CompilationEngine::WriteOperator(std::string_view symbol)
+{
+	JackBinaryOperator op = OPERATOR_SYMBOLS.at(symbol);
+
+	switch (op)
+	{
+	case JackBinaryOperator::ADD:
+		vm_writer_.WriteArithmetic(VMArithmeticCommand::ADD);
+		break;
+	case JackBinaryOperator::SUB:
+		vm_writer_.WriteArithmetic(VMArithmeticCommand::SUB);
+		break;
+	case JackBinaryOperator::MUL:
+		vm_writer_.WriteCall("Math.multiply", 2);
+		break;
+	case JackBinaryOperator::DIV:
+		vm_writer_.WriteCall("Math.divide", 2);
+		break;
+	case JackBinaryOperator::AND:
+		vm_writer_.WriteArithmetic(VMArithmeticCommand::AND);
+		break;
+	case JackBinaryOperator::OR:
+		vm_writer_.WriteArithmetic(VMArithmeticCommand::OR);
+		break;
+	case JackBinaryOperator::LT:
+		vm_writer_.WriteArithmetic(VMArithmeticCommand::LT);
+		break;
+	case JackBinaryOperator::GT:
+		vm_writer_.WriteArithmetic(VMArithmeticCommand::GT);
+		break;
+	case JackBinaryOperator::EQ:
+		vm_writer_.WriteArithmetic(VMArithmeticCommand::EQ);
+		break;
+	default:
+		break;
+	}
+}
+
+SegmentType CompilationEngine::ConvertSymbolKindToSegment(SymbolKind kind)
+{
+	switch (kind)
+	{
+	case SymbolKind::STATIC:
+		return SegmentType::STATIC;
+	case SymbolKind::FIELD:
+		return SegmentType::THIS;
+	case SymbolKind::ARG:
+		return SegmentType::ARGUMENT;
+	case SymbolKind::VAR:
+		return SegmentType::LOCAL;
+	default:
+		throw std::invalid_argument("Invalid SymbolKind");
+	}
 }
 
 
