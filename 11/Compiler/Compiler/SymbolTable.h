@@ -12,11 +12,11 @@ public:
 	~SymbolTable();
 
 	void Reset();
-	void Define(std::string_view name, std::string_view type, SymbolKind kind);
+	void Define(std::string_view var_name, std::string_view var_data_type, SymbolKind kind);
 	std::size_t VarCount(SymbolKind kind);
-	SymbolKind KindOf(std::string_view name);
-	std::string_view TypeOf(std::string_view name);
-	std::size_t IndexOf(std::string_view name);
+	SymbolKind KindOf(std::string_view var_name);
+	std::string_view TypeOf(std::string_view var_name);
+	std::size_t IndexOf(std::string_view var_name);
 private:
 	std::unordered_map<SymbolKind, std::size_t>index_map_;
 	std::unordered_map<std::string, std::tuple<std::string, SymbolKind,std::size_t>> table_;
