@@ -33,6 +33,7 @@ private:
 
 	void CompileIntConstant();
 	void CompileStringConstant();
+	void CompileKeywordConstant();
 
 	std::string_view ConsumeExpectedToken(std::initializer_list<TokenType> expected_types, std::string_view error_message);
 	KeywordType ConsumeExpectedKeyword(std::initializer_list <KeywordType> expected_keywords, std::string_view error_message);
@@ -57,5 +58,6 @@ private:
 	SymbolTable class_symbol_table_;
 	SymbolTable	subroutine_symbol_table_;
 	std::string current_class_name_;
+	std::size_t label_count_;
 };
 

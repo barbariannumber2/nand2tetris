@@ -40,6 +40,7 @@ CompilationEngine::CompilationEngine(const std::filesystem::path& output_file_pa
 	, class_symbol_table_()
 	, subroutine_symbol_table_()
 	, current_class_name_()
+	, label_count_(0)
 {}
 
 CompilationEngine::~CompilationEngine()
@@ -228,15 +229,45 @@ void CompilationEngine::CompileLet()
 {
 	//一応事前にCompileStatementsでLETキーワードが来ているのは確認している前提
 	ConsumeExpectedKeyword({ KeywordType::LET }, "letStatementの先頭がLETキーワードではありません");
-	std::string_view var_name =  ConsumeExpectedToken({ TokenType::IDENTIFIER }, "letStatementの変数名が正しく設定されていません");
+	const std::string_view var_name =  ConsumeExpectedToken({ TokenType::IDENTIFIER }, "letStatementの変数名が正しく設定されていません");
 	
 	if (TryConsumeExpectedSymbol("["))
 	{
+		if (subroutine_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
+		{
+			vm_writer_.WritePush(ConvertSymbolKindToSegment(subroutine_symbol_table_.KindOf(var_name)), subroutine_symbol_table_.IndexOf(var_name));
+		}
+		else if (class_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
+		{
+			vm_writer_.WritePush(ConvertSymbolKindToSegment(class_symbol_table_.KindOf(var_name)), class_symbol_table_.IndexOf(var_name));
+		}
+		else
+		{
+			throw std::runtime_error("未定義の配列変数がletStatementで使用されています");
+		}
 		CompileExpression();
+		vm_writer_.WriteArithmetic(VMArithmeticCommand::ADD);
 		ConsumeExpectedSymbol("]", "letStatementで配列のインデックス指定が']'で閉じられていません");
 	}
 	ConsumeExpectedSymbol("=", "letStatementに'='が正しく設定されていません");
 	CompileExpression();
+	//vm_writer_.WritePop(SegmentType::TEMP, 0);
+
+	//vm_writer_.WritePop(SegmentType::POINTER, 1);
+	//vm_writer_.WritePush(SegmentType::TEMP, 0);
+	if (subroutine_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
+	{
+		vm_writer_.WritePop(ConvertSymbolKindToSegment(subroutine_symbol_table_.KindOf(var_name)), subroutine_symbol_table_.IndexOf(var_name));
+	}
+	else if (class_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
+	{
+		vm_writer_.WritePop(ConvertSymbolKindToSegment(class_symbol_table_.KindOf(var_name)), class_symbol_table_.IndexOf(var_name));
+	}
+	else
+	{
+		throw std::runtime_error("未定義の変数がletStatementで使用されています");
+	}
+
 	ConsumeExpectedSymbol(";", "letStatementの最後が';'になっていません");
 }
 
@@ -246,14 +277,21 @@ void CompilationEngine::CompileIf()
 	ConsumeExpectedKeyword({ KeywordType::IF }, "ifStatementの先頭がIFキーワードではありません");
 	ConsumeExpectedSymbol("(", "ifStatementの条件式を括る'('が見つかりません");
 	CompileExpression();
+	vm_writer_.WriteArithmetic(VMArithmeticCommand::NOT);
+	const std::string save_count = std::to_string(label_count_);//ネスト時に対応がおかしくならないようにこのスコープで使う値は保存しておく
+	label_count_++;
+	vm_writer_.WriteIf("IF_FALSE_" + save_count);
 	ConsumeExpectedSymbol(")", "ifStatementの条件式を括る')'が見つかりません");
 	ConsumeExpectedSymbol("{", "ifStatementの条件式の次が'{'になっていません");
 	CompileStatements();
+	vm_writer_.WriteGoto("IF_END_" + save_count);
 	ConsumeExpectedSymbol("}", "ifStatementで条件式がtrueだった時の処理を閉じる'}'が見つかりません");
 	if (TryConsumeExpectedKeyword({ KeywordType::ELSE }))
 	{
 		ConsumeExpectedSymbol("{", "ifStatementのelseの次が'{'になっていません");
+		vm_writer_.WriteLabel("IF_FALSE_" + save_count);
 		CompileStatements();
+		vm_writer_.WriteLabel("IF_END_" + save_count);
 		ConsumeExpectedSymbol("}", "ifStatementでelseだった時の処理を閉じる'}'が見つかりません");
 	}
 }
@@ -263,10 +301,17 @@ void CompilationEngine::CompileWhile()
 	//事前にCompileStatementsでWHILEキーワードが来ているのは確認している前提
 	ConsumeExpectedKeyword({ KeywordType::WHILE }, "whileStatementの先頭がWHILEキーワードではありません");
 	ConsumeExpectedSymbol("(", "whileStatementの条件式を括る'('が見つかりません");
+	const std::string save_count = std::to_string(label_count_);//ネスト時に対応がおかしくならないようにこのスコープで使う値は保存しておく
+	label_count_++;
+	vm_writer_.WriteLabel("WHILE_START_" + save_count);
 	CompileExpression();
+	vm_writer_.WriteArithmetic(VMArithmeticCommand::NOT);
+	vm_writer_.WriteIf("WHILE_END_" + save_count);
 	ConsumeExpectedSymbol(")", "whileStatementの条件式を括る')'が見つかりません");
 	ConsumeExpectedSymbol("{", "whileStatementの条件式の次が'{'になっていません");
 	CompileStatements();
+	vm_writer_.WriteGoto("WHILE_START_" + save_count);
+	vm_writer_.WriteLabel("WHILE_END_" + save_count);
 	ConsumeExpectedSymbol("}", "whileStatementの繰り返し処理を閉じる'}'が見つかりません");
 }
 
@@ -320,26 +365,30 @@ void CompilationEngine::CompileTerm()
 		CompileStringConstant();
 		break;
 	case TokenType::KEYWORD:
-		if (KEYWORD_CONSTANTS.contains(tokenizer_.GetCurrentKeywordType()))
-		{
-			tokenizer_.ReadNextToken();
-		}
-		else
-		{
-			throw std::runtime_error("termの構文が指定のキーワード定数以外のキーワードで始まっています");
-		}
+		CompileKeywordConstant();
 		break;
 	case TokenType::SYMBOL:
-		if (tokenizer_.GetCurrentSymbol() == "-" || tokenizer_.GetCurrentSymbol() == "~")
 		{
-			tokenizer_.ReadNextToken();
-			CompileTerm();
-		}
-		else
-		{
-			ConsumeExpectedSymbol("(", "termの構文が'('以外のシンボルで始まっています");
-			CompileExpression();
-			ConsumeExpectedSymbol(")", "termでexpressionを囲む')'が見つかりません");
+			std::string_view symbol = tokenizer_.GetCurrentSymbol();
+			if (symbol == "-" || symbol == "~")
+			{
+				tokenizer_.ReadNextToken();
+				CompileTerm();
+				if (symbol == "-")
+				{
+					vm_writer_.WriteArithmetic(VMArithmeticCommand::NEG);
+				}
+				else
+				{
+					vm_writer_.WriteArithmetic(VMArithmeticCommand::NOT);
+				}
+			}
+			else
+			{
+				ConsumeExpectedSymbol("(", "termの構文が'('以外のシンボルで始まっています");
+				CompileExpression();
+				ConsumeExpectedSymbol(")", "termでexpressionを囲む')'が見つかりません");
+			}
 		}
 		break;
 	case TokenType::IDENTIFIER:
@@ -468,6 +517,35 @@ void CompilationEngine::CompileStringConstant()
 		vm_writer_.WriteCall("String.appendChar", 1);
 	}
 	tokenizer_.ReadNextToken();
+}
+
+void CompilationEngine::CompileKeywordConstant()
+{
+	KeywordType	keyword_type = tokenizer_.GetCurrentKeywordType();
+	if (KEYWORD_CONSTANTS.contains(keyword_type))
+	{
+		switch (keyword_type)
+		{
+		case KeywordType::FALSE:
+		case KeywordType::NULL_KEYWORD:
+			vm_writer_.WritePush(SegmentType::CONSTANT, 0);
+			break;
+		case KeywordType::TRUE:
+			vm_writer_.WritePush(SegmentType::CONSTANT, 1);
+			vm_writer_.WriteArithmetic(VMArithmeticCommand::NEG);
+			break;
+		case KeywordType::THIS:
+			vm_writer_.WritePush(SegmentType::POINTER, 0);
+			break;
+		default:
+			break;
+		}
+		tokenizer_.ReadNextToken();
+	}
+	else
+	{
+		throw std::runtime_error("termの構文が指定のキーワード定数以外のキーワードで始まっています");
+	}
 }
 
 /// <summary>
