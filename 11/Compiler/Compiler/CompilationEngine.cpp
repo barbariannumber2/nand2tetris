@@ -88,13 +88,11 @@ void CompilationEngine::CompileClassVarDec()
 	
 	std::string_view var_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "classVarDecの変数名が正しく設定されていません");
 	class_symbol_table_.Define(var_name, var_type, kind);
-	//WriteSymbolTableData(var_name, false, class_symbol_table_);
 
 	while (TryConsumeExpectedSymbol(","))
 	{
 		var_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "classVarDecの連続した変数定義が正しい構造になっていません");
 		class_symbol_table_.Define(var_name, var_type, kind);
-		//WriteSymbolTableData(var_name, false, class_symbol_table_);
 	}
 
 	ConsumeExpectedSymbol(";", "classVarDecの最後が';'になっていません");
@@ -160,9 +158,9 @@ void CompilationEngine::CompileSubroutineBody(KeywordType subroutine_type, std::
 	case KeywordType::CONSTRUCTOR:
 	{
 		std::size_t field_count = class_symbol_table_.VarCount(SymbolKind::FIELD);
-		vm_writer_.WritePush(SegmentType::CONSTANT, field_count);
+		vm_writer_.WritePush(SegmentType::CONSTANT, field_count);//確保するメモリブロックの数
 		vm_writer_.WriteCall("Memory.alloc", 1);
-		vm_writer_.WritePop(SegmentType::POINTER, 0);
+		vm_writer_.WritePop(SegmentType::POINTER, 0);//確保したメモリのベースアドレスをthisに設定
 	}
 	break;
 	case KeywordType::METHOD:
@@ -286,14 +284,14 @@ void CompilationEngine::CompileIf()
 	CompileStatements();
 	vm_writer_.WriteGoto("IF_END_" + save_count);
 	ConsumeExpectedSymbol("}", "ifStatementで条件式がtrueだった時の処理を閉じる'}'が見つかりません");
+	vm_writer_.WriteLabel("IF_FALSE_" + save_count);//elseの処理があろうとなかろうとラベルは必要
 	if (TryConsumeExpectedKeyword({ KeywordType::ELSE }))
 	{
 		ConsumeExpectedSymbol("{", "ifStatementのelseの次が'{'になっていません");
-		vm_writer_.WriteLabel("IF_FALSE_" + save_count);
 		CompileStatements();
-		vm_writer_.WriteLabel("IF_END_" + save_count);
 		ConsumeExpectedSymbol("}", "ifStatementでelseだった時の処理を閉じる'}'が見つかりません");
 	}
+	vm_writer_.WriteLabel("IF_END_" + save_count);
 }
 
 void CompilationEngine::CompileWhile()
@@ -394,8 +392,8 @@ void CompilationEngine::CompileTerm()
 	case TokenType::IDENTIFIER:
 		//varName || varName[] || subroutineCall( subroutineName | varName.subroutineName )
 		{
-			//サブルーチン名の場合もある
-			const std::string_view var_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "termの構文がIdentifier以外のトークンで始まっています");
+			//変数名の場合もサブルーチン名の場合もあるのでここではあいまいな命名にしておく
+			const std::string_view first_identifier = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "termの構文がIdentifier以外のトークンで始まっています");
 
 			if (tokenizer_.GetCurrentTokenType() != TokenType::SYMBOL)
 			{
@@ -404,6 +402,7 @@ void CompilationEngine::CompileTerm()
 
 			if (TryConsumeExpectedSymbol("["))//配列の場合はここで処理して終わり
 			{
+				const std::string_view var_name = first_identifier;
 				if (subroutine_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
 				{
 					//WriteSymbolTableData(name, true, subroutine_symbol_table_);
@@ -421,26 +420,32 @@ void CompilationEngine::CompileTerm()
 				break;
 			}
 			
-			std::string subroutine_name = std::string(var_name);//'.'がない構造でのサブルーチン呼び出しのケースに備えてvar_nameを初期値にしておく
-			std::size_t n_vars = 0;
+			//サブルーチンの呼び出しはルーチン内で処理するという書籍の方針に沿うため少しややこしい構造になっている
+			std::string subroutine_name="";
+			std::size_t n_args = 0;
 			bool is_this_method = false;
-			if (TryConsumeExpectedSymbol("."))//.がある場合は.の前のvarNameを使った処理
+			if (TryConsumeExpectedSymbol("."))//.がある場合は.の前のvarNameに位置する部分のトークンを使った処理 実態はclassNameの可能性もある
 			{
-				if (subroutine_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
+				if (subroutine_symbol_table_.KindOf(first_identifier) != SymbolKind::NONE)
 				{
+					const std::string_view var_name = first_identifier;
 					vm_writer_.WritePush(ConvertSymbolKindToSegment(subroutine_symbol_table_.KindOf(var_name)), subroutine_symbol_table_.IndexOf(var_name));
-					n_vars++;
-					subroutine_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません");
+					n_args++;
+					const std::string symbol_class_name = std::string(subroutine_symbol_table_.TypeOf(var_name));
+					subroutine_name = symbol_class_name + "." + std::string(ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません"));
 				}
-				else if (class_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
+				else if (class_symbol_table_.KindOf(first_identifier) != SymbolKind::NONE)
 				{
+					const std::string_view var_name = first_identifier;
 					vm_writer_.WritePush(ConvertSymbolKindToSegment(class_symbol_table_.KindOf(var_name)), class_symbol_table_.IndexOf(var_name));
-					n_vars++;
-					subroutine_name = ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません");
+					n_args++;
+					const std::string symbol_class_name = std::string(class_symbol_table_.TypeOf(var_name));
+					subroutine_name = symbol_class_name + "." + std::string(ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません"));
 				}
 				else
 				{
-					subroutine_name = std::string(var_name) + "." + std::string(ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません"));;
+					const std::string class_name = std::string(first_identifier);
+					subroutine_name = class_name + "." + std::string(ConsumeExpectedToken({ TokenType::IDENTIFIER }, "subroutineCallの'.'の次がIdentifierタイプのトークンになっていません"));;
 				}
 			}
 			else
@@ -448,6 +453,7 @@ void CompilationEngine::CompileTerm()
 				//'.'がない場合のサブルーチン呼び出しは、thisを使ったメソッド呼び出しとして処理するが、
 				// ただのvarNameの可能性も除外できないので、一旦フラグだけ立てて、サブルーチン呼び出しの(expression)の部分が続く場合に改めて処理する
 				is_this_method = true;
+				
 			}
 
 			if (TryConsumeExpectedSymbol("("))//サブルーチンの(expression)の部分が続くならsubroutineNameから処理していく
@@ -455,15 +461,17 @@ void CompilationEngine::CompileTerm()
 				if (is_this_method)
 				{
 					vm_writer_.WritePush(SegmentType::POINTER, 0);
-					n_vars++;
+					n_args++;
+					subroutine_name = current_class_name_ + "." + std::string(first_identifier);
 				}
-				n_vars += CompileExpressionList();
-				vm_writer_.WriteCall(subroutine_name, n_vars);
+				n_args += CompileExpressionList();
+				vm_writer_.WriteCall(subroutine_name, n_args);
 				ConsumeExpectedSymbol(")", "subroutineCallのExpressionListの次にあるべき')'が見つかりません");
 				break;
 			}
 
 			//配列でもサブルーチン呼び出しでもない場合は、変数の使用として処理
+			const std::string_view var_name = first_identifier;
 			if (subroutine_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
 			{
 				vm_writer_.WritePush(ConvertSymbolKindToSegment(subroutine_symbol_table_.KindOf(var_name)), subroutine_symbol_table_.IndexOf(var_name));
@@ -471,6 +479,10 @@ void CompilationEngine::CompileTerm()
 			else if (class_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
 			{
 				vm_writer_.WritePush(ConvertSymbolKindToSegment(class_symbol_table_.KindOf(var_name)), class_symbol_table_.IndexOf(var_name));
+			}
+			else
+			{
+				throw std::runtime_error("未定義の変数がtermで使用されています");
 			}
 		}
 		break;
