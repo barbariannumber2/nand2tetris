@@ -231,13 +231,14 @@ void CompilationEngine::CompileLet()
 	
 	if (TryConsumeExpectedSymbol("["))
 	{
-		if (subroutine_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
+
+		if (SymbolKind kind = subroutine_symbol_table_.KindOf(var_name); kind != SymbolKind::NONE)
 		{
-			vm_writer_.WritePush(ConvertSymbolKindToSegment(subroutine_symbol_table_.KindOf(var_name)), subroutine_symbol_table_.IndexOf(var_name));
+			vm_writer_.WritePush(ConvertSymbolKindToSegment(kind), subroutine_symbol_table_.IndexOf(var_name));
 		}
-		else if (class_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
+		else if (SymbolKind kind = class_symbol_table_.KindOf(var_name); kind != SymbolKind::NONE)
 		{
-			vm_writer_.WritePush(ConvertSymbolKindToSegment(class_symbol_table_.KindOf(var_name)), class_symbol_table_.IndexOf(var_name));
+			vm_writer_.WritePush(ConvertSymbolKindToSegment(kind), class_symbol_table_.IndexOf(var_name));
 		}
 		else
 		{
@@ -245,25 +246,32 @@ void CompilationEngine::CompileLet()
 		}
 		CompileExpression();
 		vm_writer_.WriteArithmetic(VMArithmeticCommand::ADD);
-		ConsumeExpectedSymbol("]", "letStatementで配列のインデックス指定が']'で閉じられていません");
-	}
-	ConsumeExpectedSymbol("=", "letStatementに'='が正しく設定されていません");
-	CompileExpression();
-	//vm_writer_.WritePop(SegmentType::TEMP, 0);
 
-	//vm_writer_.WritePop(SegmentType::POINTER, 1);
-	//vm_writer_.WritePush(SegmentType::TEMP, 0);
-	if (subroutine_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
-	{
-		vm_writer_.WritePop(ConvertSymbolKindToSegment(subroutine_symbol_table_.KindOf(var_name)), subroutine_symbol_table_.IndexOf(var_name));
+		ConsumeExpectedSymbol("]", "letStatementで配列のインデックス指定が']'で閉じられていません");
+		ConsumeExpectedSymbol("=", "letStatementに'='が正しく設定されていません");
+		CompileExpression();
+
+		vm_writer_.WritePop(SegmentType::TEMP, 0);//右辺の値を保存
+		vm_writer_.WritePop(SegmentType::POINTER, 1);//右辺値をpopしているため左辺値のアドレスがスタックの一番上にある　これを設定
+		vm_writer_.WritePush(SegmentType::TEMP, 0);
+		vm_writer_.WritePop(SegmentType::THAT, 0);
 	}
-	else if (class_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
+	else//左辺が非配列としての処理
 	{
-		vm_writer_.WritePop(ConvertSymbolKindToSegment(class_symbol_table_.KindOf(var_name)), class_symbol_table_.IndexOf(var_name));
-	}
-	else
-	{
-		throw std::runtime_error("未定義の変数がletStatementで使用されています");
+		ConsumeExpectedSymbol("=", "letStatementに'='が正しく設定されていません");
+		CompileExpression();
+		if (SymbolKind kind = subroutine_symbol_table_.KindOf(var_name); kind != SymbolKind::NONE)
+		{
+			vm_writer_.WritePop(ConvertSymbolKindToSegment(kind), subroutine_symbol_table_.IndexOf(var_name));
+		}
+		else if (SymbolKind kind = class_symbol_table_.KindOf(var_name); kind != SymbolKind::NONE)
+		{
+			vm_writer_.WritePop(ConvertSymbolKindToSegment(kind), class_symbol_table_.IndexOf(var_name));
+		}
+		else
+		{
+			throw std::runtime_error("未定義の変数がletStatementで使用されています");
+		}
 	}
 
 	ConsumeExpectedSymbol(";", "letStatementの最後が';'になっていません");
@@ -403,24 +411,27 @@ void CompilationEngine::CompileTerm()
 			if (TryConsumeExpectedSymbol("["))//配列の場合はここで処理して終わり
 			{
 				const std::string_view var_name = first_identifier;
-				if (subroutine_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
+				if (SymbolKind kind = subroutine_symbol_table_.KindOf(var_name); kind != SymbolKind::NONE)
 				{
-					//WriteSymbolTableData(name, true, subroutine_symbol_table_);
+					vm_writer_.WritePush(ConvertSymbolKindToSegment(kind), subroutine_symbol_table_.IndexOf(var_name));
 				}
-				else if (class_symbol_table_.KindOf(var_name) != SymbolKind::NONE)
+				else if (SymbolKind kind = class_symbol_table_.KindOf(var_name); kind != SymbolKind::NONE)
 				{
-					//WriteSymbolTableData(name, true, class_symbol_table_);
+					vm_writer_.WritePush(ConvertSymbolKindToSegment(kind), class_symbol_table_.IndexOf(var_name));
 				}
 				else
 				{
 					throw std::runtime_error("未定義の配列変数がtermで使用されています");
 				}
 				CompileExpression();
+				vm_writer_.WriteArithmetic(VMArithmeticCommand::ADD);//アドレスを計算
+				vm_writer_.WritePop(SegmentType::POINTER, 1);//アドレスを合わせて
+				vm_writer_.WritePush(SegmentType::THAT, 0);//中の値を読む
 				ConsumeExpectedSymbol("]", "termで配列のインデックス指定が']'で閉じられていません");
 				break;
 			}
 			
-			//サブルーチンの呼び出しはルーチン内で処理するという書籍の方針に沿うため少しややこしい構造になっている
+			//サブルーチンの呼び出しはルーチン内で処理するという書籍の方針に沿うために少しややこしい構造になっている
 			std::string subroutine_name="";
 			std::size_t n_args = 0;
 			bool is_this_method = false;
@@ -518,6 +529,7 @@ void CompilationEngine::CompileStringConstant()
 {
 	std::string_view string_val = tokenizer_.GetCurrentStringVal();
 	vm_writer_.WritePush(SegmentType::CONSTANT, string_val.size());
+	vm_writer_.WriteCall("String.new", 1);
 	for (std::size_t i = 0; i < string_val.size(); ++i)
 	{
 		std::size_t code = static_cast<std::size_t>(static_cast<unsigned char>(string_val[i]));//jackの文字列はASCIIコードの範囲内らしいので
@@ -526,7 +538,7 @@ void CompilationEngine::CompileStringConstant()
 			throw std::runtime_error("jackの文字列定数に使用出来ない文字が含まれています");
 		}
 		vm_writer_.WritePush(SegmentType::CONSTANT, code);
-		vm_writer_.WriteCall("String.appendChar", 1);
+		vm_writer_.WriteCall("String.appendChar", 2);
 	}
 	tokenizer_.ReadNextToken();
 }
