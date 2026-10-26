@@ -19,7 +19,6 @@ namespace
 CodeWriter::CodeWriter(const std::filesystem::path& input_file_path)
 	:output_stream_(input_file_path)
 {
-	WriteBootstrap();
 }
 
 CodeWriter::~CodeWriter()
@@ -153,7 +152,7 @@ void CodeWriter::WritePush(std::string_view segment, std::size_t index, std::str
 	}
 	else if (segment == "static")
 	{
-		const std::string static_symbol = std::string(source_file_name) + std::to_string(index);
+		const std::string static_symbol = MakeStaticSymbol(source_file_name, index);
 		WriteAInstruction(static_symbol);
 		WriteMemoryToData();
 	}
@@ -261,7 +260,7 @@ void CodeWriter::WritePop(std::string_view segment, std::size_t index, std::stri
 	else if (segment == "static")
 	{
 		WritePopToD();
-		const std::string static_symbol = std::string(source_file_name) + std::to_string(index);
+		const std::string static_symbol = MakeStaticSymbol(source_file_name, index);
 		WriteAInstruction(static_symbol);
 		WriteDataToMemory();
 	}
@@ -269,24 +268,25 @@ void CodeWriter::WritePop(std::string_view segment, std::size_t index, std::stri
 
 void CodeWriter::WriteLabel(std::string_view label_name)
 {
-	output_stream_ << "(" << label_name << ")" << std::endl;
+	WriteLabelDefinition(MakeScopedLabel(label_name));
 }
 
 void CodeWriter::WriteGoto(std::string_view label_name)
 {
-	WriteJumpLabel(label_name);
+	WriteJumpLabel(MakeScopedLabel(label_name));
 }
 
 void CodeWriter::WriteIf(std::string_view label_name)
 {
 	WritePopToD();
-	WriteAInstruction(label_name);
+	WriteAInstruction(MakeScopedLabel(label_name));
 	output_stream_ << "D;JNE" << std::endl;
 }
 
 void CodeWriter::WriteFunction(std::string_view function_name, std::size_t n_vars)
 {
-	WriteLabel(function_name);
+	current_function_name_ = function_name;//以降のlabel/goto/if-gotoのラベルはこの関数名で修飾する
+	WriteLabelDefinition(function_name);
 
 	for (std::size_t i = 0; i < n_vars; i++)
 	{
@@ -337,7 +337,7 @@ void CodeWriter::WriteCall(std::string_view function_name, std::size_t n_args)
 	WriteAInstruction(function_name);
 	output_stream_ << "0;JMP" << std::endl;
 
-	WriteLabel(return_label);
+	WriteLabelDefinition(return_label);
 
 	return_label_counter_++;
 }
@@ -402,7 +402,7 @@ void CodeWriter::WriteReturn()
 
 void CodeWriter::WriteEndLoop()
 {	
-	WriteLabel(END_LOOP_SYMBOL);
+	WriteLabelDefinition(END_LOOP_SYMBOL);
 	WriteJumpLabel(END_LOOP_SYMBOL);
 }
 
@@ -472,11 +472,11 @@ void CodeWriter::WriteBranch(CompareType type)
 	output_stream_ << "0;JMP" << std::endl;
 
 	//jmpしてきたtrue用処理
-	WriteLabel(true_label);
+	WriteLabelDefinition(true_label);
 	output_stream_ << "D=-1" << std::endl;
 	WritePushD();
 
-	WriteLabel(end_label);
+	WriteLabelDefinition(end_label);
 
 	branch_counters_.at(type)++;
 }
@@ -542,7 +542,32 @@ void CodeWriter::WriteJumpLabel(std::string_view label_name)
 	output_stream_ << "0;JMP" << std::endl;
 }
 
+/// <summary>
+/// 受け取った文字列を修飾せずにそのまま(label_name)の形式でラベルとして書き込む
+/// 関数名や戻りアドレス、比較処理用など、この変換器が内部で生成するラベル用
+/// </summary>
+void CodeWriter::WriteLabelDefinition(std::string_view label_name)
+{
+	output_stream_ << "(" << label_name << ")" << std::endl;
+}
 
+std::string CodeWriter::MakeScopedLabel(std::string_view label_name) const
+{
+	//VMのラベルは関数内でのみ有効だが、アセンブリのラベルはプログラム全体で共通なので、
+	//書籍の仕様通り「関数名$ラベル名」に変換して関数間で衝突しないようにする
+	//functionコマンドより前(どの関数にも属さない位置)のラベルはそのまま使う
+	if (current_function_name_.empty())
+	{
+		return std::string(label_name);
+	}
+	return current_function_name_ + "$" + std::string(label_name);
+}
 
-
-
+/// <summary>
+/// staticセグメントの変数に対応するアセンブリシンボルを、書籍の仕様通り「ファイル名.番号」の形式で生成する
+/// 区切りの'.'がないと、ファイルFooの12番とファイルFoo1の2番が同じ「Foo12」になって衝突する
+/// </summary>
+std::string CodeWriter::MakeStaticSymbol(std::string_view source_file_name, std::size_t index)
+{
+	return std::string(source_file_name) + "." + std::to_string(index);
+}

@@ -152,7 +152,7 @@ void CodeWriter::WritePush(const std::string& segment, std::size_t index)
 	}
 	else if (segment == "static")
 	{
-		const std::string static_symbol = static_symbol_base_ + std::to_string(index);
+		const std::string static_symbol = MakeStaticSymbol(index);
 		WriteAInstruction(static_symbol);
 		WriteMemoryToData();
 	}
@@ -260,7 +260,7 @@ void CodeWriter::WritePop(const std::string& segment, std::size_t index)
 	else if (segment == "static")
 	{
 		WritePopToD();
-		const std::string static_symbol = static_symbol_base_ + std::to_string(index);
+		const std::string static_symbol = MakeStaticSymbol(index);
 		WriteAInstruction(static_symbol);
 		WriteDataToMemory();
 	}
@@ -400,4 +400,11 @@ void CodeWriter::WriteLabel(const std::string& symbol)
 	output_stream_ << "(" << symbol << ")" << std::endl;
 }
 
-
+/// <summary>
+/// staticセグメントの変数に対応するアセンブリシンボルを、書籍の仕様通り「ファイル名.番号」の形式で生成する
+/// 区切りの'.'がないと、ファイルFooの12番とファイルFoo1の2番が同じ「Foo12」になって衝突する
+/// </summary>
+std::string CodeWriter::MakeStaticSymbol(std::size_t index) const
+{
+	return static_symbol_base_ + "." + std::to_string(index);
+}

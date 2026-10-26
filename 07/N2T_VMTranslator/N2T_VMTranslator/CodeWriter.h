@@ -68,6 +68,7 @@ private:
 	
 
 	void WriteLabel(const std::string& symbol);
+	std::string MakeStaticSymbol(std::size_t index) const;
 private:
 	std::ofstream output_stream_;
 	std::unordered_map<CompareType, std::size_t> branch_counters_

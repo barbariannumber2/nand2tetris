@@ -23,7 +23,8 @@ public:
 	void WritePop(std::string_view segment, std::size_t index, std::string_view source_file_name);
 
 	/// <summary>
-	/// 受け取った文字列を(label_name)の形式でラベルとして書き込む 
+	/// VMのlabelコマンド用の書き込み処理
+	/// VMのラベルは関数内でのみ有効なので、現在の関数名で修飾した(関数名$label_name)の形式でラベルとして書き込む
 	/// </summary>
 	/// <param name="label_name"></param>
 	void WriteLabel(std::string_view label_name);
@@ -33,6 +34,12 @@ public:
 	void WriteFunction(std::string_view function_name, std::size_t n_vars);
 	void WriteCall(std::string_view function_name, std::size_t n_args);
 	void WriteReturn();
+
+	/// <summary>
+	/// SPの初期化とSys.initの呼び出しを書き込む
+	/// Sys.initが存在するプログラムの場合のみ、他のアセンブリ生成より前に一度だけ呼ぶのを想定
+	/// </summary>
+	void WriteBootstrap();
 
 	/// <summary>
 	/// プログラム終了時用無限ループを作成する　他のアセンブリ生成が全て終わった後に一度だけ呼ぶのを想定
@@ -63,7 +70,6 @@ private:
 	};
 
 private:
-	void WriteBootstrap();
 	void WritePrepareBinaryOperands();
 	
 	void WriteBranch(CompareType type);
@@ -81,6 +87,9 @@ private:
 	void WriteMemoryToData();
 	
 	void WriteJumpLabel(std::string_view label_name);
+	void WriteLabelDefinition(std::string_view label_name);
+	std::string MakeScopedLabel(std::string_view label_name) const;
+	static std::string MakeStaticSymbol(std::string_view source_file_name, std::size_t index);
 private:
 	std::ofstream output_stream_;
 	std::unordered_map<CompareType, std::size_t> branch_counters_
@@ -90,6 +99,7 @@ private:
 		{CompareType::LT,0},
 	};
 	std::size_t return_label_counter_=0;
+	std::string current_function_name_;//直近のfunctionコマンドの関数名　ラベルの修飾に使う
 
 	inline static const std::unordered_map<CompareType, BranchLabel> BRANCH_LABELS
 	{

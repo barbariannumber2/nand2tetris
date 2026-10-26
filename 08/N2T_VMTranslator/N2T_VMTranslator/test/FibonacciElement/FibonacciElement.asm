@@ -108,11 +108,11 @@ M=M-1
 @SP
 A=M
 D=M
-@N_LT_2
+@Main.fibonacci$N_LT_2
 D;JNE
-@N_GE_2
+@Main.fibonacci$N_GE_2
 0;JMP
-(N_LT_2)
+(Main.fibonacci$N_LT_2)
 @0
 D=A
 @ARG
@@ -174,7 +174,7 @@ M=D
 @R14
 A=M
 0;JMP
-(N_GE_2)
+(Main.fibonacci$N_GE_2)
 @0
 D=A
 @ARG
@@ -476,8 +476,8 @@ M=D
 @Main.fibonacci
 0;JMP
 (Main.fibonacci$ret.3)
-(END)
-@END
+(Sys.init$END)
+@Sys.init$END
 0;JMP
 (PROG_END)
 @PROG_END

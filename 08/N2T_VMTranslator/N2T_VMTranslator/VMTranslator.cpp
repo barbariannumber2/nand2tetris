@@ -1,5 +1,6 @@
 ﻿#include "VMTranslator.h"
 #include <iostream>
+#include <algorithm>
 #include "CodeWriter.h"
 #include "CommandType.h"
 
@@ -68,6 +69,10 @@ void VMTranslator::Translate()
 {
 	std::cout << "アセンブリに変換してファイルに書き込みます" << std::endl;
 	CodeWriter writer(output_file_path_);
+	if (NeedsBootstrap())
+	{
+		writer.WriteBootstrap();
+	}
 	for (const auto& parser : parsers_)
 	{
 		for (; parser->HasMoreLines(); parser->NextLineRead())
@@ -118,8 +123,10 @@ std::filesystem::path VMTranslator::MakeOutputPath(const std::filesystem::path &
 {
 	if (std::filesystem::is_directory(input))
 	{
-		const std::string output_file_name = input.filename().string() + std::string(OUTPUT_FILE_EXTENSION);
-		return input / output_file_name;
+		//"Pong\"のように末尾に区切り文字があるとfilename()が空になるので、正規化してからフォルダ名を取り出す
+		const std::filesystem::path directory = std::filesystem::canonical(input);
+		const std::string output_file_name = directory.filename().string() + std::string(OUTPUT_FILE_EXTENSION);
+		return directory / output_file_name;
 	}
 
 	std::filesystem::path output = input;
@@ -162,3 +169,13 @@ std::vector<std::filesystem::path> VMTranslator::CollectTargetFiles(const std::f
 	return files;
 }
 
+/// <summary>
+/// ブートストラップ(SPの初期化とSys.initの呼び出し)が必要かを判定する
+/// Sys.vmを含まないプログラム(単体の関数のテストなど)でSys.initを呼ぶと未定義のラベルへジャンプしてしまうため、Sys.vmがある場合のみ必要とする
+/// </summary>
+bool VMTranslator::NeedsBootstrap() const
+{
+	return std::any_of(parsers_.begin(), parsers_.end(), [](const std::unique_ptr<Parser>& parser) {
+		return parser->GetFileNameStem() == "Sys";
+	});
+}

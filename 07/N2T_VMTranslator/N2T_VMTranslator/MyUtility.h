@@ -1,8 +1,10 @@
 ﻿#pragma once
+//ヘッダ内で定義している関数は、複数のcppからincludeされても重複定義にならないようinlineにしている
 #include <iostream>
 #include <string>
+#include <charconv>
 
-void Trim(std::string& str)
+inline void Trim(std::string& str)
 {
     const auto first = str.find_first_not_of(" \t\r");
     if (first == std::string::npos)
@@ -15,7 +17,7 @@ void Trim(std::string& str)
     str = str.substr(first, last - first + 1);
 }
 
-void RemoveComment(std::string& str)
+inline void RemoveComment(std::string& str)
 {
     const auto comment_pos = str.find("//");
     if (comment_pos == std::string::npos)
@@ -25,12 +27,12 @@ void RemoveComment(std::string& str)
     str.erase(comment_pos);
 }
 
-bool IsNotFound(const std::size_t& check)
+inline bool IsNotFound(const std::size_t& check)
 {
 	return check == std::string::npos;
 }
 
-std::size_t SToSt(const std::string& str)
+inline std::size_t SToSt(const std::string& str)
 {
     std::size_t value;
     auto [ptr, ec] = std::from_chars
