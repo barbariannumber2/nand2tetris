@@ -710,41 +710,6 @@ std::string_view CompilationEngine::ConsumeExpectedReturnType(std::string_view e
 	throw std::runtime_error(std::string(error_message));
 }
 
-
-
-void CompilationEngine::WriteSymbolTableData(std::string_view name, bool usage, SymbolTable& symbol_table)
-{
-	std::string_view kind;
-	switch (symbol_table.KindOf(name))
-	{
-	case SymbolKind::STATIC:
-		kind = "static";
-		break;
-	case SymbolKind::FIELD:
-		kind = "field";
-		break;
-	case SymbolKind::ARG:
-		kind = "arg";
-		break;
-	case SymbolKind::VAR:
-		kind = "var";
-		break;
-	default:
-		break;
-	}
-
-}
-
-void CompilationEngine::WriteClassIdentifierData(std::string_view name)
-{
-
-}
-
-void CompilationEngine::WriteSubroutineIdentifierData(std::string_view name)
-{
-
-}
-
 void CompilationEngine::WriteOperator(std::string_view symbol)
 {
 	JackBinaryOperator op = OPERATOR_SYMBOLS.at(symbol);

@@ -43,13 +43,6 @@ private:
 	std::string_view ConsumeExpectedVarType(std::string_view error_message);
 	std::string_view ConsumeExpectedReturnType(std::string_view error_message);
 
-
-	
-	//11章、ステージ1のシンボルテーブル実装に伴うXML出力の追加
-	void WriteSymbolTableData(std::string_view name,bool usage,SymbolTable& symbol_table);
-	void WriteClassIdentifierData(std::string_view name);
-	void WriteSubroutineIdentifierData(std::string_view name);
-
 	void WriteOperator(std::string_view symbol);
 	SegmentType ConvertSymbolKindToSegment(SymbolKind kind);
 private:
