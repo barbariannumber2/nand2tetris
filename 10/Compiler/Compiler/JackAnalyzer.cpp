@@ -1,6 +1,7 @@
 ﻿#include "JackAnalyzer.h"
 #include "CompilationEngine.h"
 #include <iostream>
+#include <algorithm>
 
 JackAnalyzer::JackAnalyzer(const std::filesystem::path& input_path)
 	: tokenizers_()

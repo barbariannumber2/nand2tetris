@@ -256,7 +256,7 @@ void CompilationEngine::CompileDo()
 	WriteBlockStartTag("doStatement");
 	WriteCurrentToken();
 	tokenizer_.ReadNextToken();
-	//CompileExpression();//書籍注釈の「xmlタグ除去で調整が必要かも」に該当して層な場面が確認できているので
+	//CompileExpression();//書籍注釈の「xmlタグ除去で調整が必要かも」に該当しそうな場面が確認できているので
 	//xmlテストの間だけサブルーチンの処理をここにほぼコピペで持ってくる 比較の邪魔
 	ConsumeExpectedToken({ TokenType::IDENTIFIER },"サブルーチン呼び出しの先頭にidentifierが必要です");
 	if (tokenizer_.GetCurrentTokenType() == TokenType::SYMBOL && tokenizer_.GetCurrentSymbol() == ".")//.がある場合は(expression)より先に . subroutineNameの構造を処理
@@ -488,7 +488,7 @@ void CompilationEngine::ConsumeIfReturnType(std::string_view error_message)
 	auto is_expected_func = [](const IJackTokenizer& tokenizer) {
 		if (tokenizer.GetCurrentTokenType() == TokenType::KEYWORD && (tokenizer.GetCurrentKeywordType() == KeywordType::INT ||
 				tokenizer.GetCurrentKeywordType() == KeywordType::CHAR || tokenizer.GetCurrentKeywordType() == KeywordType::BOOLEAN ||
-				tokenizer.GetCurrentKeywordType() == KeywordType::VOID))//変数のの型+voidのキーワードも許容する
+				tokenizer.GetCurrentKeywordType() == KeywordType::VOID))//変数の型+voidのキーワードも許容する
 		{
 			return true;
 		}
@@ -506,7 +506,7 @@ void CompilationEngine::ConsumeIfExpected(IsExpectedFunc is_expected_func, std::
 	}
 	else
 	{
-		throw std::runtime_error(error_message.data());
+		throw std::runtime_error(std::string(error_message));
 	}
 }
 

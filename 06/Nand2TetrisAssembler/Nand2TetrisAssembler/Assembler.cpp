@@ -150,9 +150,14 @@ std::size_t Assembler::ResolveAInstruction(const std::string& symbol)
 		symbol.data() + symbol.size(),
 		value
 	);
-	if (ec == std::errc())
+	if (ec == std::errc() && ptr == symbol.data() + symbol.size())
 	{
 		return value;
+	}
+	else if (ec == std::errc() || ec == std::errc::result_out_of_range)
+	{
+		//数字で始まるシンボルは仕様上存在しないので、数字で始まるのに数値として読み切れないものは不正な値として扱う
+		throw std::runtime_error("A命令の値が不正です: " + symbol);
 	}
 	else
 	{

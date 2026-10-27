@@ -16,8 +16,8 @@ namespace
 	const std::string TEMPORARY_MEMORY_3 = "R15";
 }
 
-CodeWriter::CodeWriter(const std::filesystem::path& input_file_path)
-	:output_stream_(input_file_path)
+CodeWriter::CodeWriter(const std::filesystem::path& output_file_path)
+	:output_stream_(output_file_path)
 {
 }
 
@@ -156,6 +156,10 @@ void CodeWriter::WritePush(std::string_view segment, std::size_t index, std::str
 		WriteAInstruction(static_symbol);
 		WriteMemoryToData();
 	}
+	else
+	{
+		throw std::runtime_error("pushコマンドに存在しないセグメントが指定されました");
+	}
 	WritePushD();
 }
 
@@ -264,6 +268,10 @@ void CodeWriter::WritePop(std::string_view segment, std::size_t index, std::stri
 		WriteAInstruction(static_symbol);
 		WriteDataToMemory();
 	}
+	else
+	{
+		throw std::runtime_error("popコマンドに存在しないセグメントが指定されました");
+	}
 }
 
 void CodeWriter::WriteLabel(std::string_view label_name)
@@ -351,7 +359,7 @@ void CodeWriter::WriteReturn()
 	WriteAInstruction(TEMPORARY_MEMORY_1);
 	WriteDataToMemory();
 	
-	//まだ一次変数の値はDに残っているので、WriteLoadConstantToDを使わずAにだけ読み込んで計算を行う
+	//まだ一時変数の値はDに残っているので、WriteLoadConstantToDを使わずAにだけ読み込んで計算を行う
 	WriteAInstruction("5");
 	output_stream_ << "A=D-A" << std::endl;
 	WriteMemoryToData();

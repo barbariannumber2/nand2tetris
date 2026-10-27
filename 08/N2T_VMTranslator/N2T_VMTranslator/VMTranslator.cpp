@@ -138,9 +138,9 @@ std::vector<std::filesystem::path> VMTranslator::CollectTargetFiles(const std::f
 {
 	if (std::filesystem::is_regular_file(input))
 	{
-		if (input.extension() != ".vm")
+		if (input.extension() != TARGET_FILE_EXTENSION)
 		{
-			throw std::runtime_error(".vm ファイルを指定してください。");
+			throw std::runtime_error(std::string(TARGET_FILE_EXTENSION) + "ファイルを指定してください。");
 		}
 		return { input };
 	}
@@ -153,7 +153,7 @@ std::vector<std::filesystem::path> VMTranslator::CollectTargetFiles(const std::f
 	std::vector<std::filesystem::path> files;
 	for (const auto& entry : std::filesystem::directory_iterator(input))
 	{
-		if (entry.is_regular_file() && entry.path().extension() == ".vm")
+		if (entry.is_regular_file() && entry.path().extension() == TARGET_FILE_EXTENSION)
 		{
 			files.push_back(entry.path());
 		}
@@ -164,7 +164,7 @@ std::vector<std::filesystem::path> VMTranslator::CollectTargetFiles(const std::f
 
 	if (files.empty())
 	{
-		throw std::runtime_error("フォルダ内に .vm ファイルがありません。");
+		throw std::runtime_error("フォルダ内に " + std::string(TARGET_FILE_EXTENSION) + " ファイルがありません。");
 	}
 	return files;
 }

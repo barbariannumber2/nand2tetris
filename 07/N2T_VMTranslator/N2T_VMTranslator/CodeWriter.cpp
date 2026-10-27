@@ -16,9 +16,9 @@ namespace
 	const std::string TEMPORARY_MEMORY_3 = "R15";
 }
 
-CodeWriter::CodeWriter(const std::filesystem::path& input_file_path)
-	:output_stream_(input_file_path)
-	, static_symbol_base_(input_file_path.stem().string())
+CodeWriter::CodeWriter(const std::filesystem::path& output_file_path)
+	:output_stream_(output_file_path)
+	, static_symbol_base_(output_file_path.stem().string())
 {}
 
 CodeWriter::~CodeWriter()
@@ -156,6 +156,10 @@ void CodeWriter::WritePush(const std::string& segment, std::size_t index)
 		WriteAInstruction(static_symbol);
 		WriteMemoryToData();
 	}
+	else
+	{
+		throw std::runtime_error("pushコマンドに存在しないセグメントが指定されました");
+	}
 	WritePushD();
 }
 
@@ -263,6 +267,10 @@ void CodeWriter::WritePop(const std::string& segment, std::size_t index)
 		const std::string static_symbol = MakeStaticSymbol(index);
 		WriteAInstruction(static_symbol);
 		WriteDataToMemory();
+	}
+	else
+	{
+		throw std::runtime_error("popコマンドに存在しないセグメントが指定されました");
 	}
 }
 

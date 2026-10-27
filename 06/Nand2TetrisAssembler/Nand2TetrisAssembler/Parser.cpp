@@ -59,7 +59,7 @@ std::pair<InstructionType, std::vector<std::string>> Parser::GetCurrentLineInfo(
 		throw std::out_of_range("indexが正しく設定されていない状態でGetCurrentLineInfo()が呼び出されました。");
 	}
 	//構造を変えないなら、多分parser呼び出し側でtypeチェックして各データ取得処理を呼び出す方が良いとは思う
-	//(後続のバイナリ変換処理のためにtypeの判別が必要なため、これで取得処理をまとめても呼び出し側のswhich分岐は減らせない)
+	//(後続のバイナリ変換処理のためにtypeの判別が必要なため、これで取得処理をまとめても呼び出し側のswitch分岐は減らせない)
 	switch (GetCurrentInstructionType())
 	{
 	case InstructionType::A_INSTRUCTION:
@@ -107,9 +107,8 @@ std::string Parser::GetCurrentSymbol() const
 	case InstructionType::L_INSTRUCTION:
 		return file_contents_[index_].line.substr(1, file_contents_[index_].line.size() - 2);//()を除外したシンボル
 	default:
-		break;
+		throw std::logic_error("不正なInstructionTypeがCurrentSymbol()で検出されました。");
 	}
-	
 }
 
 std::string Parser::GetCurrentDest() const

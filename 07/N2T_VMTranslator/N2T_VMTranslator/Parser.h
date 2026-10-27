@@ -31,7 +31,7 @@ private:
 	};
 
 private:
-	bool IsOutOfRange() const { return current_line_index_ >= file_contents_.size() || current_line_index_ < 0; }
+	bool IsOutOfRange() const { return current_line_index_ >= file_contents_.size(); }
 
 private:
 	std::vector<FileContent> file_contents_;

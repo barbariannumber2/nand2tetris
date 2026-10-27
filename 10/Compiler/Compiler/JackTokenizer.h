@@ -31,7 +31,7 @@ private:
 	public:
 		std::optional<TokenType> token_type = std::nullopt;//必ず何かが入る想定
 		std::string token = "";
-		std::optional<KeywordType> keyword_type = std::nullopt;//command_typeがKEYWORDのときのみ有効
+		std::optional<KeywordType> keyword_type = std::nullopt;//token_typeがKEYWORDのときのみ有効
 		FileContent(std::string s, TokenType ttype, std::optional<KeywordType> ktype = std::nullopt);
 	};
 

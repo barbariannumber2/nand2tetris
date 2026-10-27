@@ -9,7 +9,7 @@ enum class CommandType;
 class	CodeWriter
 {
 public:
-	CodeWriter(const std::filesystem::path& input_file_path);
+	CodeWriter(const std::filesystem::path& output_file_path);
 	~CodeWriter() ;
 
 	/// <summary>

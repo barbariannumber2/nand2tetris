@@ -22,7 +22,6 @@ private:
 	constexpr static std::string_view OUTPUT_FILE_EXTENSION = ".asm";
 
 	const std::filesystem::path output_file_path_;
-	/*std::unique_ptr<Parser> parser_;*/
 	std::vector<std::unique_ptr<Parser>> parsers_;
 };
 

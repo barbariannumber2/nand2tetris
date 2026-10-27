@@ -30,7 +30,7 @@ int main(int argc, char* argv[])
 		//動作確認用、解析結果表示
 		assembler.DrawAnalysis();
 
-		//読み込み内容に対しての実際のアセンブリ生成処理はここから
+		//読み込み内容に対しての実際のアセンブル処理(機械語への変換)はここから
 		assembler.Assemble();
 	}
 	catch (const std::exception& e)
