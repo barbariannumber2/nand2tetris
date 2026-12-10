@@ -1,0 +1,86 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/12/Memory.jack
+
+/**
+ * This library provides two services: direct access to the computer's main
+ * memory (RAM), and allocation and recycling of memory blocks. The Hack RAM
+ * consists of 32,768 words, each holding a 16-bit binary number.
+ */
+class Memory {
+    static Array ram;
+    static Array freeList;
+    /** Initializes the class. */
+    function void init() {
+        let ram = 0;
+        let freeList = 2048;
+        let freeList[0] = 16384 - 2048;//合ってるかわからんけど、sizeはScreen用領域の開始位置-HeapBase　にしてみた
+        let freeList[1] = 0;//next
+        return;
+    }
+
+    /** Returns the RAM value at the given address. */
+    function int peek(int address) {
+        var int val;
+        let val = ram[address];
+        return val;
+    }
+
+    /** Sets the RAM value at the given address to the given value. */
+    function void poke(int address, int value) {
+        let ram[address] = value;
+        return;
+    }
+
+    /** Finds an available RAM block of the given size and returns
+     *  a reference to its base address. */
+    function int alloc(int size) {
+        var Boolean isFound;
+        var Array findList;
+        var Array preList;
+        var Array block;
+        var int segmentEnd;
+        var int next;
+
+        let isFound = false;
+        let findList = freeList;
+        let block = false;
+
+        while((~isFound) & (~(findList = 0))){
+            let next = findList[1];
+
+            if(findList[0] >= size + 2){
+                let isFound = true;
+
+                let segmentEnd = findList + findList[0];//ブロック切り出しのためにセグメントの終端を計算 半開区間で示す
+                let block = segmentEnd - size;//ブロックのベースアドレスを求める
+                let block[-1] = size + 1;//ブロックの長さ記録
+                let findList[0] = findList[0] - (size + 1);//セグメントのサイズ更新
+                //更新後のサイズがもう探索に引っかからないサイズなら
+                if(findList[0] < 3){
+                    //余りも切り出してしまう
+                    let block = block - findList[0];
+                    let block[-1] = block[-1] + findList[0];
+                    //先頭のセグメントなら
+                    if(findList = freeList){
+                        let freeList = freeList[1];//先頭を除外して二番目のセグメントを先頭とする
+                    }
+                    else{
+                        let preList[1] = next;//リストの連結先を切り替えて自身を除外
+                    }
+                }
+            }
+            else{
+                let preList = findList;
+                let findList = next;
+            }
+        }
+        return block;
+    }
+
+    /** De-allocates the given object (cast as an array) by making
+     *  it available for future allocations. */
+    function void deAlloc(Array o) {
+    }
+}
