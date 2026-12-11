@@ -15,7 +15,7 @@ class Memory {
     function void init() {
         let ram = 0;
         let freeList = 2048;
-        let freeList[0] = 16384 - 2048;//合ってるかわからんけど、sizeはScreen用領域の開始位置-HeapBase　にしてみた
+        let freeList[0] = 16384 - 2048;//合ってるかわからんけど、sizeはScreen用領域の開始位置-HeapBase にしてみた
         let freeList[1] = 0;//next
         return;
     }
@@ -35,45 +35,50 @@ class Memory {
 
     /** Finds an available RAM block of the given size and returns
      *  a reference to its base address. */
-    function int alloc(int size) {
-        var Boolean isFound;
-        var Array findList;
-        var Array preList;
+    function Array alloc(int size) {
+        var boolean isFound;
+        var Array checkSegment;
+        var Array prevSegment;
         var Array block;
         var int segmentEnd;
         var int next;
+        var int segmentSize;
+        var int afterSize;
 
         let isFound = false;
-        let findList = freeList;
+        let checkSegment = freeList;
         let block = false;
 
-        while((~isFound) & (~(findList = 0))){
-            let next = findList[1];
-
-            if(findList[0] >= size + 2){
+        while((~isFound) & (~(checkSegment = 0))){
+            let segmentSize = checkSegment[0];
+            let next = checkSegment[1];
+            if(segmentSize > (size + 1)){//>=+2にしたかったが構文的に対応してないっぽい
                 let isFound = true;
 
-                let segmentEnd = findList + findList[0];//ブロック切り出しのためにセグメントの終端を計算 半開区間で示す
-                let block = segmentEnd - size;//ブロックのベースアドレスを求める
-                let block[-1] = size + 1;//ブロックの長さ記録
-                let findList[0] = findList[0] - (size + 1);//セグメントのサイズ更新
-                //更新後のサイズがもう探索に引っかからないサイズなら
-                if(findList[0] < 3){
-                    //余りも切り出してしまう
-                    let block = block - findList[0];
-                    let block[-1] = block[-1] + findList[0];
-                    //先頭のセグメントなら
-                    if(findList = freeList){
-                        let freeList = freeList[1];//先頭を除外して二番目のセグメントを先頭とする
+                let afterSize = segmentSize - (size + 1);//切り出し後のサイズを先に求める
+                if(afterSize > 2){
+                    //切り出し後も領域が残るならセグメントのサイズ更新
+                    let checkSegment[0] = afterSize;
+                }
+                else{
+                    //更新後のサイズがもう探索に引っかからないサイズなら余りも切り出してしまう
+                    let size = size + afterSize;
+
+                    if(checkSegment = freeList){//先頭のセグメントなら
+                        let freeList = next;//先頭を除外して二番目のセグメントを先頭とする
                     }
-                    else{
-                        let preList[1] = next;//リストの連結先を切り替えて自身を除外
+                    else{//2つ目以降のセグメントなら
+                        let prevSegment[1] = next;//リストの連結先を切り替えて自身を除外
                     }
                 }
+
+                let segmentEnd = checkSegment + segmentSize;//ブロック切り出しのためにセグメントの終端を計算 半開区間で示す
+                let block = segmentEnd - size;//ブロックのベースアドレスを求める
+                let block[-1] = size + 1;//ブロックの長さ記録
             }
             else{
-                let preList = findList;
-                let findList = next;
+                let prevSegment = checkSegment;
+                let checkSegment = next;
             }
         }
         return block;
@@ -82,5 +87,72 @@ class Memory {
     /** De-allocates the given object (cast as an array) by making
      *  it available for future allocations. */
     function void deAlloc(Array o) {
+        /** 末尾に戻す普通のロジック
+        var Array lastSegment;
+        var Array newSegment;
+        let newSegment = o - 1;//block[-1]に割り当てサイズが入っている
+
+        if(freeList = 0){
+            //空き領域が完全に空の時は末尾nextに入っていた0がfreeListのアドレスになってしまっているので
+            //oをnextにつなげるのではなく1つ目のセグメントとする
+            let freeList = newSegment;
+            let newSegment[1] = 0;
+            return;
+        }
+
+        let lastSegment = freeList;
+        while(~(lastSegment[1] = 0)){
+            let lastSegment = lastSegment[1];
+        }
+        let lastSegment[1] = newSegment;//oのサイズが入っているアドレスをセグメントの先頭としてnextに設定
+        let newSegment[1] = 0;
+        return;
+        */
+
+
+        //以下、アドレス順に整列するように追加するバージョン(割り込み追加アリ)
+        var Array prevSegment;
+        var Array newSegment;
+        var Array mergeSegment;
+        let newSegment = o - 1;//block[-1]に割り当てサイズが入っている
+
+        //空き領域が0又は先頭セグメントが o より後ろにある
+        if((freeList = 0) | (newSegment < freeList)){
+            let prevSegment = 0;
+            //oを先頭セグメントとして設定
+            let newSegment[1] = freeList;//nextの位置に現在の先頭セグメントのアドレスを保存
+            let freeList = newSegment;
+        }
+        else{
+            //2つめ以降のセグメントとして設定
+            let prevSegment = freeList;
+            //nextが0(末尾)じゃない、かつ、nextがoよりも手前の領域なら
+            while((~(prevSegment[1] = 0)) & (prevSegment[1] < newSegment)){
+                let prevSegment = prevSegment[1];//次のセグメントの確認へ
+            }
+            //リストに割り込んで挿入
+            let newSegment[1] = prevSegment[1];//元々nextに設定されていたアドレスをセグメントから見たnextにとして設定
+            let prevSegment[1] = newSegment;//oのサイズが入っているアドレスをセグメントの先頭としてnextに設定
+        }
+        //ここからデフラグ処理
+        //挿入したセグメントが後続と隣接していれば
+        if((newSegment + newSegment[0]) = newSegment[1]){
+            let mergeSegment = newSegment[1];
+            let newSegment[0] = newSegment[0] + mergeSegment[0];
+            let newSegment[1] = mergeSegment[1];
+        }
+
+        //先頭セグメントとして追加しているなら残りのデフラグは不要
+        if(prevSegment = 0){
+            return;
+        }
+        //1つ前のセグメントが挿入したセグメントと隣接していれば
+        if((prevSegment + prevSegment[0]) = prevSegment[1]){
+            let mergeSegment = prevSegment[1];
+            let prevSegment[0] = prevSegment[0] + mergeSegment[0];
+            let prevSegment[1] = mergeSegment[1];
+        }
+
+        return;
     }
 }
