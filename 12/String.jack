@@ -121,27 +121,13 @@ class String {
 
     /** Sets this string to hold a representation of the given value. */
     method void setInt(int val) {
-        var int lastDigit;
-        var int c;
-        var int div10;
-        let length = 0;//現状再帰なのでここで初期化するとダメ　ただ、lengthは初期化しておかないと元あるデータにつなげられてしまう
+        let length = 0;
         if(val < 0){
             do appendChar(45);//-を設定
             let val = Math.abs(val);
         }
+        do int2String(val);
 
-        //let lastDigit = val % 10;//%の演算をいい感じに自作する必要あり
-        let div10 = Math.divide(val,10);
-        let lastDigit = val - Math.multiply(div10,10);
-
-        let c = lastDigit + 48;
-        if(val < 10){
-            do appendChar(c);
-        }
-        else{
-            do setInt(div10);
-            do appendChar(c);
-        }
         return;
     }
 
@@ -158,5 +144,25 @@ class String {
     /** Returns the double quote (") character. */
     function char doubleQuote() {
         return 34;
+    }
+
+    method void int2String(int val){
+        var int lastDigit;
+        var int c;
+        var int div10;
+
+        //let lastDigit = val % 10;//%の演算をいい感じに自作する必要あり
+        let div10 = Math.divide(val,10);
+        let lastDigit = val - Math.multiply(div10,10);
+
+        let c = lastDigit + 48;
+        if(val < 10){
+            do appendChar(c);
+        }
+        else{
+            do int2String(div10);
+            do appendChar(c);
+        }
+        return;
     }
 }
