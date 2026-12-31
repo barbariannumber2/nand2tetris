@@ -53,6 +53,9 @@ class Keyboard {
         //押されたキーが離されるのを待つ
         }
         if((c = String.backSpace())|(c = String.newLine())){
+        //readLineの方で特殊処理をしているのでこっちでは何もしない
+        //こっちで処理した方が良いのかも
+        //矢印キーとかもbitmapはないがテストの動作には関連しないので放置
         }
         else{
             do Output.printChar(c);

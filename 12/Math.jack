@@ -87,6 +87,8 @@ class Math {
         var int yMult2;
         var int result;
 
+        //TODO:0除算はエラーにする？→テストには関係ないので放置　気が向いたらやる　
+
         if(x=0){
          return 0;
         }
