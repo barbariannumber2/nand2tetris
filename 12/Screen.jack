@@ -32,6 +32,8 @@ class Screen {
         var int i;
         var int end;
         let i = 16384;
+
+        //最後のピクセル(511, 255)があるワードの位置+1で半開区間のendを求める
         //255*32=8160 511/16=31...
         let end = 16384 + 8160 + 31 + 1;
 
@@ -59,13 +61,13 @@ class Screen {
         let r = Math.multiply(y,32);
         let c = Math.divide(x,16);
         let pixels = Memory.peek(16384 + r + c);
-        let access = x & 15;//16で割ったあまりを計算
+        let access = x & 15;//16で割った余り=下位4ビット を取り出す
 
         if(color){
-            let pixels = pixels | twoToThe[access];
+            let pixels = pixels | twoToThe[access];//黒で塗るならアクセスするビットだけ1にしたビット列とor演算
         }
         else{
-            let pixels = pixels & (~twoToThe[access]);
+            let pixels = pixels & (~twoToThe[access]);//白で塗るならアクセスするビットだけ0にしたビット列とand演算
         }
         do Memory.poke(16384 + r + c,pixels);
         return;
@@ -89,7 +91,7 @@ class Screen {
         if(x1 < x2){
             let startX = x1;
             let dx = x2 - x1;
-            let pixelY = y1;
+            let pixelY = y1;//xの始点が定まるならyもxに対応するものが始点
             let dy = y2 - y1;
         }
         else{
@@ -100,6 +102,7 @@ class Screen {
         }
 
         if(dy < 0){
+            //dyが負ならyの移動方向を負に設定しつつ、dyを差の絶対値にしておく
             let dy = -dy;
             let moveY = -1;
         }
@@ -123,8 +126,11 @@ class Screen {
             return;
         }
 
+        //xは常に小さいほうを始点としているので常に正の移動となり、移動回数をそのまま足す[始点+a]で十分
+        //yはxに伴って始点が決まるため移動方向が正負どちらもありうる。よって移動先の座標と移動回数は別々で管理
         while( ( (a<dx)|(a=dx) )&( (b<dy)|(b=dy) ) ){
             do Screen.drawPixel(startX+a,pixelY);
+
             if(diff<0){
                 let a=a+1;
                 let diff = diff + dy;
@@ -182,6 +188,7 @@ class Screen {
         var int dySquare;
         var int sqrt;
 
+        //r² が オーバーフローする値　or -値
         if((r>181)|(r<0)){
             return;
         }
